@@ -40,7 +40,11 @@ Node links and unsupported widgets are never exposed or changed. Uploaded
 images are sent to the connected local ComfyUI server only when queued.
 
 **Lock seed** keeps the displayed value when you change the prompt. Use
-**Roll** to choose a new seed without unlocking it. Imported seed controls
-start locked; the built-in starter starts unlocked. Supported seeds are
+**Roll** to choose and lock a new seed. On API workflow import, detected
+`seed` and `noise_seed` inputs appear automatically and start locked to their
+exported values. Uncheck a field under **Choose editable inputs** to leave its
+exported value untouched. The built-in starter starts unlocked and rerolls on
+queue until you lock, type, or roll a seed. The public demo shows the controls
+with sample media; only local ComfyUI uses the seed for generation. Supported seeds are
 integers from 0 to 9,007,199,254,740,991. If a workflow uses a larger number,
 change it in ComfyUI before exporting so Jopa does not silently round it.
