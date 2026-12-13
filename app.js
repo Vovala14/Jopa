@@ -33,7 +33,7 @@ function display(x){
  $('canvas-kicker').textContent=x.prompt?'DEMO IMAGE':'SAMPLE FRAME';
  $('art-title').textContent=look.name;$('art-caption').textContent=look.line;
  $('preview-meta').textContent=v?'SAMPLE VIDEO / 16:9 / 4 SEC':('IMAGE / '+x.ratio+' / '+x.setting.toUpperCase());
- $('download').href=v?look.clip:look.art;$('download').download=v?'stillframe-sample.mp4':'stillframe-sample.'+'webp';syncSave();
+ $('download').href=v?look.clip:look.art;$('download').download=v?'jopa-sample.mp4':'jopa-sample.'+'webp';syncSave();
 }
 function persist(){
  try{localStorage.setItem(key,JSON.stringify(collection));return true}catch{return false}
