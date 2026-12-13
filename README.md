@@ -2,7 +2,7 @@
 
 [Use this template](https://github.com/Vovala14/Jopa/generate) · [Try the live demo](https://vovala14.github.io/Jopa/)
 
-Jopa is a frontend-only starter for an image and video creation studio. It runs without a build step, dependencies, accounts, or API keys. It previews bundled sample media rather than generating new images or video; no backend or model engines are included.
+Jopa is a free frontend template for an image and video creation studio. The static demo has no build step, dependencies, or accounts and shows bundled sample media. An optional add-on can connect Jopa to an existing local ComfyUI server; no model engines are included.
 
 ## Make it yours
 
@@ -12,9 +12,13 @@ Jopa is a frontend-only starter for an image and video creation studio. It runs 
 
 To host your copy on GitHub Pages, open your new repo's **Settings → Pages**. Choose **Deploy from a branch**, then select your default branch and **/ (root)**. The app uses relative asset paths, so it works under your repository's Pages URL.
 
+## Run it with local ComfyUI
+
+The optional [ComfyUI setup](COMFYUI.md) adds a real local studio: copy Jopa into `custom_nodes`, restart ComfyUI, then open `/jopa/` on the same server. Use an installed checkpoint or import an API workflow. The public demo still runs on bundled sample media.
+
 ## What's included
 
-Image and video modes, reusable prompt presets, a local reference picker, sample playback and download, and a browser-local Collection. Prompts and references aren't sent anywhere. Aspect ratio changes the still preview crop; downloads use the bundled samples.
+The public demo includes image and video modes, reusable prompt presets, a local reference picker, sample playback and download, and a browser-local Collection. Prompts and references aren't sent anywhere. Aspect ratio changes the still preview crop; downloads use the bundled samples.
 
 ## License
 
