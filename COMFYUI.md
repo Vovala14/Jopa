@@ -12,7 +12,7 @@ To remove it, remove only the `Jopa` folder from `custom_nodes`, then restart Co
 
 ## Check the connection without a model
 
-Choose **Import API workflow**, select `comfyui/test-workflow.json` from the extracted folder, and click **Queue on ComfyUI**. You should get a small coral square with a download link. This checks the connection without loading a checkpoint.
+Click **Import workflow**, select `comfyui/test-workflow.json` from the extracted folder, and click **Queue on ComfyUI**. You should get a small coral square with a download link. This checks the connection without loading a checkpoint.
 
 ## Generate an image
 
@@ -21,7 +21,26 @@ Pick **Text to image**, select an installed **SD 1.5 or SDXL Base** checkpoint (
 ## Bring your own workflow
 
 1. Open a workflow that already runs in ComfyUI, then export **API format** JSON. Depending on frontend version, look for **Export (API)** or enable developer options to reveal **Save (API Format)**. A normal workflow JSON is not accepted.
-2. In Jopa, choose **Import API workflow** and select that JSON. Only import workflows you trust. Use the dropdown to replace a text input, or leave **Run with original inputs** selected. Everything else stays as exported, including seeds and filenames.
+2. In Jopa, click **Import workflow** and select that JSON. Only import workflows you trust. Select the fields you want to edit, or clear all selections to keep the original inputs.
 3. Queue the workflow. Include a save or preview output node if you want results in Jopa. Standard ComfyUI image outputs work through the server's history and view endpoints. Video depends on the workflow and browser: Jopa recognizes common file outputs reported under `gifs` or `videos`, but doesn't ship a video workflow or model. Files not previewed remain in ComfyUI's normal output folder.
 
 If Jopa can't find a model or node, run the workflow in ComfyUI first to see what's missing. If `/jopa/` gives a 404, check that `__init__.py` is directly inside `custom_nodes/Jopa`, restart ComfyUI, and check its console for import errors.
+
+### Customize the local studio
+
+Use **Appearance** to choose Studio (controls left), Theater (preview left), or
+Stack (one column), and set the accent and density. These settings stay in your
+browser. Narrow screens use one column.
+
+**Import workflow** is visible next to the workflow selector. After importing
+an API-format JSON, expand **Choose editable inputs** to select prompt text,
+numbers (such as steps or CFG), toggles, seeds, and images on standard
+`LoadImage` nodes. Clear all selections to run the exported inputs as-is.
+Node links and unsupported widgets are never exposed or changed. Uploaded
+images are sent to the connected local ComfyUI server only when queued.
+
+**Lock seed** keeps the displayed value when you change the prompt. Use
+**Roll** to choose a new seed without unlocking it. Imported seed controls
+start locked; the built-in starter starts unlocked. Supported seeds are
+integers from 0 to 9,007,199,254,740,991. If a workflow uses a larger number,
+change it in ComfyUI before exporting so Jopa does not silently round it.

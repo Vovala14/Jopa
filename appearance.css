@@ -1,0 +1,28 @@
+.appearance{position:relative;color:var(--text);font-size:13px}
+.appearance summary{cursor:pointer;list-style:none;padding:8px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);white-space:nowrap;font-weight:650}
+.appearance summary::-webkit-details-marker{display:none}
+.appearance summary::before{content:"◫";margin-right:.5em;color:var(--focus)}
+.appearance-controls{position:absolute;right:0;top:calc(100% + 7px);z-index:8;width:215px;display:grid;gap:10px;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 30px #0008}
+.appearance-controls label{display:grid;gap:4px;margin:0}
+.appearance-controls select,.appearance-controls button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:6px;width:100%}
+.appearance-controls button{cursor:pointer}
+.top-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+html[data-accent=amber]{--accent:#e9a640;--accent-text:#211406;--focus:#ffc367}
+html[data-accent=mint]{--accent:#62d6ad;--accent-text:#10251e;--focus:#8de8c9}
+html[data-accent=violet]{--accent:#b6a0fd;--accent-text:#1f163b;--focus:#d0bfff}
+html[data-accent] .generate:hover{background:var(--accent);filter:brightness(.94)}
+html[data-accent] .generate kbd{color:inherit;background:#0002;border-color:currentColor}
+html[data-accent] :is(.text-btn,.switch button[aria-pressed=true] svg,.reference svg,.local-results a,.local-intro .local-kicker){color:var(--focus)}
+html[data-accent] .intro .eyebrow i{background:var(--accent)}
+@media(min-width:761px){
+  html[data-layout=theater] .workspace, html[data-layout=theater] .local-grid{grid-template-columns:minmax(0,1.8fr) minmax(255px,1fr)}
+  html[data-layout=theater] :is(.preview,.output){grid-column:1;grid-row:1}
+  html[data-layout=theater] :is(.compose,#compose){grid-column:2;grid-row:1}
+  html[data-layout=stack] :is(.workspace,.local-grid){grid-template-columns:minmax(0,1fr);max-width:870px;margin-inline:auto}
+  html[data-layout=stack] .canvas{max-height:540px}
+}
+html[data-density=compact] :is(.compose,.preview,.local-panel){padding:10px}
+html[data-density=compact] :is(.workspace,.local-grid,.local-fields){gap:8px}
+html[data-density=compact] .intro{padding-block:13px}
+html[data-density=compact] .local-intro{margin-block:17px}
+@media(max-width:430px){.topbar .badge{display:none}.local-top>a:not(.brand){font-size:12px}.appearance-controls{right:0}}

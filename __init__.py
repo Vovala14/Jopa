@@ -9,6 +9,8 @@ _ASSETS = {
     "": "comfyui/index.html",
     "styles.css": "styles.css",
     "local.css": "comfyui/local.css",
+    "appearance.css": "appearance.css",
+    "appearance.js": "appearance.js",
     "local.js": "comfyui/local.js",
     "assets/jopa-mark.svg": "assets/jopa-mark.svg",
 }
