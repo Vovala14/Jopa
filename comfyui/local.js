@@ -9,7 +9,7 @@ let connected = false, busy = false, custom = null, fields = [];
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 $('seed').value = String(randomSeed());
 $('seed').addEventListener('input', () => { $('lock-seed').checked = true; });
-$('roll-seed').onclick = () => { $('seed').value = String(randomSeed()); };
+$('roll-seed').onclick = () => { $('seed').value = String(randomSeed()); $('lock-seed').checked = true; };
 
 function say(message, error = false) {
   status.textContent = message;
@@ -96,7 +96,7 @@ function buildControls(field, index) {
     lock.type = 'checkbox'; lock.checked = true; lockLabel.className = 'check-line';
     lockLabel.append(lock, 'Lock seed'); wrap.append(lockLabel);
     input.oninput = () => { lock.checked = true; };
-    roll.onclick = () => { input.value = String(randomSeed()); };
+    roll.onclick = () => { input.value = String(randomSeed()); lock.checked = true; };
     field.lock = lock;
   }
   if (field.kind === 'image') {
@@ -109,7 +109,7 @@ function buildControls(field, index) {
   function toggle() { wrap.hidden = !checkbox.checked; input.disabled = !checkbox.checked || mode.value !== 'custom'; }
   checkbox.onchange = toggle;
   field.toggle = toggle;
-  checkbox.checked = field.kind === 'text' && !fields.slice(0,index).some(f => f.kind === 'text');
+  checkbox.checked = field.kind === 'seed' || (field.kind === 'text' && !fields.slice(0,index).some(f => f.kind === 'text'));
   toggle();
 }
 
