@@ -1,3 +1,5 @@
+<img src="assets/jopa-mark.svg" width="72" height="72" alt="Jopa logo">
+
 # Jopa
 
 [Use this template](https://github.com/Vovala14/Jopa/generate) · [Try the live demo](https://vovala14.github.io/Jopa/)

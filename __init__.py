@@ -10,6 +10,7 @@ _ASSETS = {
     "styles.css": "styles.css",
     "local.css": "comfyui/local.css",
     "local.js": "comfyui/local.js",
+    "assets/jopa-mark.svg": "assets/jopa-mark.svg",
 }
 
 routes = PromptServer.instance.routes
