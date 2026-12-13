@@ -20,3 +20,13 @@
 #progress{width:100%;height:8px;accent-color:#ef8871}
 .local [hidden]{display:none!important}
 @media(max-width:760px){.local-grid{grid-template-columns:1fr}.local-intro{align-items:flex-start}.local-results{min-height:190px}}
+.workflow-bar,.seed-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.workflow-bar button,.seed-line button{font:inherit;color:var(--text);border:1px solid var(--line);background:var(--surface);padding:7px 9px;border-radius:6px;cursor:pointer}
+#open-import{border-color:var(--focus);color:var(--focus);font-weight:700}
+#configure{border:1px solid var(--line);border-radius:7px;padding:8px}
+#configure summary{cursor:pointer;font-size:13px;font-weight:700}
+#configure .local-note{margin:7px 0}
+#mapping{display:grid;gap:5px;max-height:230px;overflow:auto}
+.local-panel .check-line{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.local-panel input[type=checkbox]{width:auto;accent-color:var(--accent);flex:none}
+#custom-controls:not(:empty){padding-top:8px;gap:12px}
