@@ -5,17 +5,21 @@
 <meta name="color-scheme" content="dark"><title>Jopa / Local Studio</title>
 <link rel="icon" type="image/svg+xml" href="assets/jopa-mark.svg">
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="local.css">
-<script src="local.js" defer></script>
+<link rel="stylesheet" href="appearance.css"><script src="appearance.js" defer></script><script src="local.js" defer></script>
 </head>
 <body>
 <main class="local">
-  <header class="local-top"><div class="brand"><img class="jopa-mark" src="assets/jopa-mark.svg" alt="" width="38" height="38"><span>Jopa<small>CREATIVE STUDIO</small></span></div><a href="/">Open ComfyUI ↗</a></header>
+  <header class="local-top"><div class="brand"><img class="jopa-mark" src="assets/jopa-mark.svg" alt="" width="38" height="38"><span>Jopa<small>CREATIVE STUDIO</small></span></div><div class="top-actions"><a href="/">Open ComfyUI ↗</a><details class="appearance"><summary>Appearance</summary><div class="appearance-controls">
+<label>Layout<select data-appearance="layout"><option value="studio">Studio · controls left</option><option value="theater">Theater · preview left</option><option value="stack">Stack · single column</option></select></label>
+<label>Accent<select data-appearance="accent"><option value="red">Studio red</option><option value="amber">Amber</option><option value="mint">Mint</option><option value="violet">Violet</option></select></label>
+<label>Density<select data-appearance="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+<button type="button" data-appearance-reset>Reset appearance</button></div></details></div></header>
   <header class="local-intro"><div><p class="local-kicker">LOCAL WORKSPACE</p><h1>Studio</h1><p>Run a workflow on your own ComfyUI server.</p></div><span id="connection" role="status">Connecting…</span></header>
   <div class="local-grid">
     <form id="compose" class="panel local-panel">
       <h2>Compose</h2>
       <label for="mode">Workflow</label>
-      <select id="mode"><option value="starter">Text to image</option><option value="custom">Import API workflow</option></select>
+      <div class="workflow-bar"><select id="mode"><option value="starter">Text to image</option><option value="custom">Imported workflow</option></select><button type="button" id="open-import">Import workflow</button></div>
       <div id="starter" class="local-fields">
         <label for="checkpoint">Installed SD 1.5 or SDXL Base checkpoint</label>
         <select id="checkpoint" required><option value="">Looking for checkpoints…</option></select>
@@ -28,12 +32,18 @@
         <label for="workflow">Trusted workflow JSON (API format)</label>
         <input id="workflow" type="file" accept=".json,application/json">
         <span id="workflow-status" class="local-note" role="status">Export it from ComfyUI in API format.</span>
-        <label for="mapping">Replace a text field (optional)</label>
-        <select id="mapping"><option value="">Run with original inputs</option></select>
+        <details id="configure" hidden><summary>Choose editable inputs</summary><p class="local-note">Only selected fields change. Unselected inputs and node connections stay as exported.</p><div id="mapping"></div></details>
+        <div id="custom-controls" class="local-fields"></div>
       </div>
       <div id="prompt-field" class="local-fields">
         <label for="text-prompt">Prompt</label>
         <textarea id="text-prompt" rows="4" placeholder="Describe the image you want to make…" maxlength="8000" required></textarea>
+      </div>
+      <div id="starter-seed" class="local-fields">
+        <label for="seed">Seed</label>
+        <div class="seed-line"><input id="seed" type="text" inputmode="numeric" pattern="[0-9]+" aria-describedby="seed-info"><button id="roll-seed" type="button">Roll</button></div>
+        <label class="check-line"><input id="lock-seed" type="checkbox"> Lock seed</label>
+        <p class="local-note" id="seed-info">Unlocked seeds reroll for each job.</p>
       </div>
       <button id="run" type="submit" class="generate" disabled>Queue on ComfyUI</button>
       <p class="local-note">Jopa includes no models. It runs the workflow using your installed ComfyUI models and nodes.</p>
