@@ -6,6 +6,10 @@ const checkpoint = $('checkpoint'), mapping = $('mapping'), status = $('status')
 const results = $('results'), progress = $('progress');
 const localPage = location.pathname === '/jopa/';
 let connected = false, busy = false, custom = null, fields = [];
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+$('seed').value = String(randomSeed());
+$('seed').addEventListener('input', () => { $('lock-seed').checked = true; });
+$('roll-seed').onclick = () => { $('seed').value = String(randomSeed()); };
 
 function say(message, error = false) {
   status.textContent = message;
@@ -34,9 +38,11 @@ function sync() {
   $('custom').hidden = starter;
   checkpoint.disabled = !starter;
   $('steps').disabled = !starter;
-  const editable = starter || (custom && mapping.value !== '');
-  $('prompt-field').hidden = !editable;
-  prompt.disabled = !editable;
+  $('prompt-field').hidden = !starter;
+  prompt.disabled = !starter;
+  $('starter-seed').hidden = !starter;
+  $('seed').disabled = !starter;
+  $('configure').hidden = !custom || !fields.length;
   run.disabled = !connected || busy || !(starter ? checkpoint.value : custom);
 }
 
@@ -53,16 +59,76 @@ function reportImport(message, failed = false) {
   el.classList.toggle('error', failed);
 }
 
+function fieldKind(node, key, value) {
+  if (node.class_type === 'LoadImage' && key === 'image' && typeof value === 'string') return 'image';
+  if (typeof value === 'string' && /^(text|text_g|text_l|prompt|positive|negative|positive_prompt|negative_prompt)$/i.test(key)) return 'text';
+  if (typeof value === 'number' && Number.isFinite(value)) return /^(seed|noise_seed)$/i.test(key) ? 'seed' : 'number';
+  if (typeof value === 'boolean') return 'boolean';
+  return '';
+}
+
+function buildControls(field, index) {
+  const id = 'workflow-value-' + index;
+  const picker = document.createElement('label'), checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  picker.className = 'check-line';
+  picker.append(checkbox, document.createTextNode(field.title));
+  mapping.append(picker);
+
+  const wrap = document.createElement('div'), label = document.createElement('label');
+  wrap.className = 'local-fields';
+  label.htmlFor = id;
+  label.textContent = field.title;
+  const input = document.createElement(field.kind === 'text' ? 'textarea' : 'input');
+  input.id = id;
+  if (field.kind === 'text') { input.rows = 3; input.value = field.value; }
+  if (field.kind === 'number') { input.type = 'number'; input.step = Number.isInteger(field.value) ? '1' : 'any'; input.value = field.value; input.required = true; }
+  if (field.kind === 'boolean') { input.type = 'checkbox'; input.checked = field.value; label.className = 'check-line'; }
+  if (field.kind === 'image') { input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; }
+  if (field.kind === 'seed') { input.inputMode = 'numeric'; input.pattern = '[0-9]+'; input.value = field.value; input.required = true; }
+  if (field.kind === 'boolean') { label.prepend(input); wrap.append(label); }
+  else wrap.append(label, input);
+  if (field.kind === 'seed') {
+    const line = document.createElement('div'), roll = document.createElement('button');
+    line.className = 'seed-line'; roll.type = 'button'; roll.textContent = 'Roll';
+    line.append(input, roll); wrap.append(line);
+    const lock = document.createElement('input'), lockLabel = document.createElement('label');
+    lock.type = 'checkbox'; lock.checked = true; lockLabel.className = 'check-line';
+    lockLabel.append(lock, 'Lock seed'); wrap.append(lockLabel);
+    input.oninput = () => { lock.checked = true; };
+    roll.onclick = () => { input.value = String(randomSeed()); };
+    field.lock = lock;
+  }
+  if (field.kind === 'image') {
+    const note = document.createElement('p'); note.className = 'local-note';
+    note.textContent = 'Optional. Leave blank to keep ' + field.value + '.';
+    wrap.append(note);
+  }
+  $('custom-controls').append(wrap);
+  field.input = input; field.checkbox = checkbox;
+  function toggle() { wrap.hidden = !checkbox.checked; input.disabled = !checkbox.checked || mode.value !== 'custom'; }
+  checkbox.onchange = toggle;
+  field.toggle = toggle;
+  checkbox.checked = field.kind === 'text' && !fields.slice(0,index).some(f => f.kind === 'text');
+  toggle();
+}
+
 async function importWorkflow() {
   custom = null;
   fields = [];
-  mapping.replaceChildren(option('', 'Run with original inputs'));
+  mapping.replaceChildren();
+  $('custom-controls').replaceChildren();
   sync();
   const file = $('workflow').files[0];
   if (!file) { reportImport('Export it from ComfyUI in API format.'); return; }
   try {
     if (file.size > 4 * 1024 * 1024) throw Error('Use a workflow JSON smaller than 4 MB.');
-    const data = JSON.parse(await file.text());
+    const data = JSON.parse(await file.text(), (key,value) => {
+      if (typeof value === 'number' && (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value)))) {
+        throw Error('This workflow contains a number outside the browser’s safe range. In ComfyUI, change the seed or other oversized value to a smaller integer and re-export.');
+      }
+      return value;
+    });
     if ($('workflow').files[0] !== file) return;
     const entries = data && !Array.isArray(data) && typeof data === 'object' ? Object.entries(data) : [];
     if (!entries.length || !entries.every(([id, n]) => id && n && typeof n.class_type === 'string' &&
@@ -70,22 +136,68 @@ async function importWorkflow() {
       throw Error('This is not API-format JSON. In ComfyUI, use Export (API) or Save (API Format).');
     }
     for (const [id, node] of entries) for (const [key, value] of Object.entries(node.inputs)) {
-      if (typeof value !== 'string' || !/^(text|text_g|text_l|prompt|positive|negative|positive_prompt|negative_prompt)$/i.test(key)) continue;
-      const title = node._meta?.title || node.class_type;
-      const index = fields.push({id, key}) - 1;
-      mapping.add(option(String(index), title + ' · ' + key + ' (#' + id + ')'));
+      const kind = fieldKind(node, key, value);
+      if (!kind) continue;
+      if (fields.length >= 250) continue;
+      const title = String(node._meta?.title || node.class_type);
+      fields.push({id, key, value, kind, title: title + ' · ' + key + ' (#' + id + ')'});
     }
     custom = data;
-    reportImport(file.name + ' · ' + entries.length + ' nodes');
+    fields.forEach(buildControls);
+    $('configure').open = true;
+    reportImport(file.name + ' · ' + entries.length + ' nodes' + (fields.length === 250 ? ' · showing up to 250 inputs' : ''));
   } catch (error) {
     if ($('workflow').files[0] === file) reportImport(error.message, true);
   }
   sync();
 }
 
+function selectedSeed(input, lock) {
+  if (!lock.checked) input.value = String(randomSeed());
+  const seed = Number(input.value);
+  if (!/^[0-9]+$/.test(input.value) || !Number.isSafeInteger(seed)) {
+    input.focus();
+    throw Error('Use a seed from 0 to 9,007,199,254,740,991.');
+  }
+  return seed;
+}
+
+async function uploadImage(file) {
+  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024)
+    throw Error('Choose a PNG, JPEG or WebP image under 20 MB.');
+  const body = new FormData();
+  body.append('image', file);
+  body.append('type', 'input');
+  const result = await api('upload/image', {method:'POST', body});
+  if (typeof result.name !== 'string' || !result.name || result.type !== 'input') throw Error('ComfyUI did not confirm the input image upload.');
+  return (result.subfolder ? result.subfolder + '/' : '') + result.name;
+}
+
+async function customGraph() {
+  const graph = JSON.parse(JSON.stringify(custom));
+  const selected = fields.filter(field => field.checkbox.checked).map(field => ({
+    field, value: field.input.value, checked: field.input.checked, file: field.input.files?.[0]
+  }));
+  for (const {field, value, checked, file} of selected) {
+    const {input, kind, id, key} = field;
+    if (kind === 'image' && !file) continue;
+    let edited = value;
+    if (kind === 'boolean') edited = checked;
+    if (kind === 'number') {
+      edited = Number(value);
+      if (!value || !Number.isFinite(edited) || (Number.isInteger(field.value) && !Number.isSafeInteger(edited)))
+        throw Error('Enter a valid number for ' + field.title + '.');
+    }
+    if (kind === 'seed') edited = selectedSeed(input, field.lock);
+    if (kind === 'image') edited = await uploadImage(file);
+    graph[id].inputs[key] = edited;
+  }
+  return graph;
+}
+
 function starterGraph(text) {
   const [width, height] = $('size').value.split('x').map(Number);
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+  const seed = selectedSeed($('seed'), $('lock-seed'));
   return {
     '1': { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: checkpoint.value } },
     '2': { class_type: 'CLIPTextEncode', inputs: { text, clip: ['1', 1] } },
@@ -172,14 +284,9 @@ async function boot() {
 }
 
 $('workflow').addEventListener('change', importWorkflow);
-mode.addEventListener('change', sync);
+mode.addEventListener('change', () => { fields.forEach(field => field.toggle()); sync(); });
+$('open-import').onclick = () => { mode.value = 'custom'; fields.forEach(field => field.toggle()); sync(); $('workflow').click(); };
 checkpoint.addEventListener('change', sync);
-mapping.addEventListener('change', () => {
-  const field = fields[mapping.value];
-  if (field) prompt.value = custom[field.id].inputs[field.key];
-  sync();
-});
-
 $('compose').addEventListener('submit', async event => {
   event.preventDefault();
   if (run.disabled) return;
@@ -189,20 +296,14 @@ $('compose').addEventListener('submit', async event => {
     prompt.focus();
     return;
   }
-  let graph;
-  if (mode.value === 'starter') graph = starterGraph(text);
-  else {
-    graph = structuredClone(custom);
-    const field = fields[mapping.value];
-    if (field) graph[field.id].inputs[field.key] = text;
-  }
-
   busy = true; sync();
   progress.hidden = true;
   results.replaceChildren(Object.assign(document.createElement('p'), {textContent: 'Waiting for ComfyUI…'}));
-  say('Submitting workflow…');
+  say('Preparing workflow…');
   let ws, promptId;
   try {
+    const graph = mode.value === 'starter' ? starterGraph(text) : await customGraph();
+    say('Submitting workflow…');
     const clientId = Array.from(crypto.getRandomValues(new Uint32Array(4)), x => x.toString(16).padStart(8, '0')).join('');
     const socket = new URL('/ws', location.href);
     socket.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
