@@ -25,3 +25,8 @@ The public demo includes image and video modes, reusable prompt presets, a local
 ## License
 
 [MIT](LICENSE). You can use, modify, and redistribute the template for free, including in commercial projects, as long as you keep the license and copyright notice.
+
+**Appearance** offers Studio, Theater and Stack layouts, four accents, and
+comfortable or compact spacing. Preferences are stored in your browser, with
+a one-click reset. The optional [local ComfyUI setup](COMFYUI.md) adds a visible
+workflow import button, editable inputs, image upload and seed locking.
