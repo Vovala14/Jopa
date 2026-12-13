@@ -1,6 +1,6 @@
-# Stillframe Studio
+# Jopa
 
-[Try the GitHub Pages demo](https://vovala14.github.io/stillframe-studio/).
+[Try the GitHub Pages demo](https://vovala14.github.io/Jopa/).
 
 Stillframe is a frontend-only mock studio for an image or video workflow. It runs without a server, dependencies, accounts, or model engines. It is not connected to Omni, Qwen, LTX or any other inference service.
 
