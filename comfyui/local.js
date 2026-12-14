@@ -6,6 +6,132 @@ const checkpoint = $('checkpoint'), mapping = $('mapping'), status = $('status')
 const results = $('results'), progress = $('progress');
 const localPage = location.pathname === '/jopa/';
 let connected = false, busy = false, custom = null, fields = [];
+let loraNames = [], nodeSpecs = {}, loraRows = [];
+const LOADER_TARGETS = new Map([
+  ['CheckpointLoaderSimple', {clip: true}],
+  ['UNETLoader', {clip: false}],
+  ['UnetLoaderGGUF', {clip: false}],
+  ['UnetLoaderGGUFAdvanced', {clip: false}],
+]);
+const MODEL_FIELDS = /^(ckpt_name|unet_name|unet_name1|unet_name2|clip_name[1-4]?|vae_name|lora_name(?:_\d+)?|control_net_name|style_model_name|model_name|diffusion_model|text_encoder)$/i;
+const LIMIT = 8;
+
+function installedChoices(node, key) {
+  if (!Object.hasOwn(nodeSpecs, node.class_type)) return [];
+  const input = nodeSpecs[node.class_type]?.input;
+  const def = input?.required?.[key] ?? input?.optional?.[key];
+  return Array.isArray(def?.[0]) ? def[0].filter(v => typeof v === 'string') : [];
+}
+
+function currentTarget() {
+  if (mode.value === 'starter') return {id:'1', clip:true};
+  const id = $('lora-target').value;
+  const spec = custom && Object.hasOwn(custom,id) && LOADER_TARGETS.get(custom[id].class_type);
+  return spec ? {id, ...spec} : null;
+}
+
+function updateTargets() {
+  const picker = $('lora-target');
+  picker.replaceChildren(option('', 'Select a model loader'));
+  for (const [id,node] of Object.entries(custom || {})) {
+    if (LOADER_TARGETS.has(node.class_type)) {
+      const model = node.inputs.ckpt_name || node.inputs.unet_name || node.class_type;
+      picker.append(option(id, '#' + id + ' · ' + model));
+    }
+  }
+  if (picker.options.length === 2) picker.selectedIndex = 1;
+}
+
+function syncLoras() {
+  const starter = mode.value === 'starter', target = currentTarget();
+  $('lora-target-field').hidden = starter || !custom;
+  $('lora-target').disabled = starter || !custom || busy;
+  $('add-lora').disabled = busy || !target || !loraNames.length ||
+    !nodeSpecs[target.clip ? 'LoraLoader' : 'LoraLoaderModelOnly'] || loraRows.length >= LIMIT;
+  $('lora-status').textContent = !connected ? 'Connect to ComfyUI to list installed LoRAs.' :
+    !loraNames.length ? 'No installed LoRAs found, or the local model list is unavailable.' :
+    !target ? (custom ? 'Select a supported model loader, or edit LoRA nodes already in this workflow.' :
+      'Import a workflow to choose a model loader.') :
+    !nodeSpecs[target.clip ? 'LoraLoader' : 'LoraLoaderModelOnly'] ? 'The required ComfyUI LoRA node is not available.' :
+    target.clip ? 'Adjust model and text encoder strengths separately.' :
+    'This loader supports model strength only. The text encoder will not be changed.';
+  for (const row of loraRows) {
+    row.clipLabel.hidden = !target?.clip;
+    row.clip.disabled = busy || !target?.clip;
+    row.model.disabled = busy || !target;
+    row.name.disabled = busy || !target;
+    row.remove.disabled = busy;
+  }
+}
+
+function clearLoras() {
+  loraRows = [];
+  $('lora-stack').replaceChildren();
+}
+
+function addLora() {
+  if ($('add-lora').disabled) return;
+  const wrap = document.createElement('div'), name = document.createElement('select');
+  const remove = document.createElement('button');
+  const picker = document.createElement('label'), pair = document.createElement('div');
+  const modelLabel = document.createElement('label'), clipLabel = document.createElement('label');
+  const model = document.createElement('input'), clip = document.createElement('input');
+  wrap.className = 'local-fields lora-row'; pair.className = 'local-pair';
+  picker.append('Installed LoRA', name);
+  name.replaceChildren(option('', 'Select an installed LoRA'), ...loraNames.map(n => option(n)));
+  for (const input of [model, clip]) {
+    input.type = 'number'; input.step = '0.05'; input.min = '-10'; input.max = '10'; input.value = '1';
+  }
+  modelLabel.append('Model strength', model);
+  clipLabel.append('Text encoder strength', clip);
+  pair.append(modelLabel, clipLabel);
+  remove.type = 'button'; remove.textContent = 'Remove LoRA';
+  const row = {name, model, clip, clipLabel, remove};
+  remove.onclick = () => { loraRows = loraRows.filter(r => r !== row); wrap.remove(); syncLoras(); };
+  wrap.append(picker, pair, remove);
+  $('lora-stack').append(wrap);
+  loraRows.push(row);
+  syncLoras();
+  name.focus();
+}
+
+function selectedLoras() {
+  const target = currentTarget();
+  if (loraRows.length && !target) throw Error('Select a model loader or remove the added LoRAs.');
+  const rows = loraRows.map(({name, model, clip}) => {
+    if (!loraNames.includes(name.value)) throw Error('Select an installed LoRA or remove the empty row.');
+    const strength = input => {
+      const n = Number(input.value);
+      if (!input.value || !Number.isFinite(n) || n < -10 || n > 10)
+        throw Error('LoRA strength must be between −10 and 10.');
+      return n;
+    };
+    return {name:name.value, model:strength(model), clip:target.clip ? strength(clip) : 0};
+  });
+  return {target, rows};
+}
+
+function applyLoras(graph, target, rows) {
+  const enabled = rows.filter(row => row.model || row.clip);
+  if (!enabled.length) return graph;
+  const consumers = Object.values(graph);
+  let serial = 1, model = [target.id, 0], clip = [target.id, 1];
+  for (const row of enabled) {
+    while (Object.hasOwn(graph, 'jopa_lora_' + serial)) serial++;
+    const id = 'jopa_lora_' + serial++;
+    const inputs = {model, lora_name:row.name, strength_model:row.model};
+    if (target.clip) Object.assign(inputs, {clip, strength_clip:row.clip});
+    graph[id] = {class_type: target.clip ? 'LoraLoader' : 'LoraLoaderModelOnly', inputs};
+    model = [id, 0]; clip = [id, 1];
+  }
+  for (const node of consumers) for (const [key, value] of Object.entries(node.inputs)) {
+    if (!Array.isArray(value) || value.length !== 2 || String(value[0]) !== target.id) continue;
+    if (value[1] === 0) node.inputs[key] = model;
+    if (target.clip && value[1] === 1) node.inputs[key] = clip;
+  }
+  return graph;
+}
+
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 $('seed').value = String(randomSeed());
 $('seed').addEventListener('input', () => { $('lock-seed').checked = true; });
@@ -37,12 +163,14 @@ function sync() {
   $('starter').hidden = !starter;
   $('custom').hidden = starter;
   checkpoint.disabled = !starter;
+  $('size').disabled = !starter;
   $('steps').disabled = !starter;
   $('prompt-field').hidden = !starter;
   prompt.disabled = !starter;
   $('starter-seed').hidden = !starter;
   $('seed').disabled = !starter;
   $('configure').hidden = !custom || !fields.length;
+  syncLoras();
   run.disabled = !connected || busy || !(starter ? checkpoint.value : custom);
 }
 
@@ -61,6 +189,7 @@ function reportImport(message, failed = false) {
 
 function fieldKind(node, key, value) {
   if (node.class_type === 'LoadImage' && key === 'image' && typeof value === 'string') return 'image';
+  if (typeof value === 'string' && MODEL_FIELDS.test(key) && installedChoices(node,key).length) return 'model';
   if (typeof value === 'string' && /^(text|text_g|text_l|prompt|positive|negative|positive_prompt|negative_prompt)$/i.test(key)) return 'text';
   if (typeof value === 'number' && Number.isFinite(value)) return /^(seed|noise_seed)$/i.test(key) ? 'seed' : 'number';
   if (typeof value === 'boolean') return 'boolean';
@@ -79,10 +208,15 @@ function buildControls(field, index) {
   wrap.className = 'local-fields';
   label.htmlFor = id;
   label.textContent = field.title;
-  const input = document.createElement(field.kind === 'text' ? 'textarea' : 'input');
+  const input = document.createElement(field.kind === 'text' ? 'textarea' : field.kind === 'model' ? 'select' : 'input');
   input.id = id;
   if (field.kind === 'text') { input.rows = 3; input.value = field.value; }
-  if (field.kind === 'number') { input.type = 'number'; input.step = Number.isInteger(field.value) ? '1' : 'any'; input.value = field.value; input.required = true; }
+  if (field.kind === 'model') {
+    if (!field.choices.includes(field.value)) input.append(option(field.value, field.value + ' (exported value)'));
+    input.append(...field.choices.map(n => option(n)));
+    input.value = field.value;
+  }
+  if (field.kind === 'number') { input.type = 'number'; input.step = field.strength ? 'any' : Number.isInteger(field.value) ? '1' : 'any'; input.value = field.value; input.required = true; }
   if (field.kind === 'boolean') { input.type = 'checkbox'; input.checked = field.value; label.className = 'check-line'; }
   if (field.kind === 'image') { input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; }
   if (field.kind === 'seed') { input.inputMode = 'numeric'; input.pattern = '[0-9]+'; input.value = field.value; input.required = true; }
@@ -116,6 +250,8 @@ function buildControls(field, index) {
 async function importWorkflow() {
   custom = null;
   fields = [];
+  clearLoras();
+  updateTargets();
   mapping.replaceChildren();
   $('custom-controls').replaceChildren();
   sync();
@@ -135,14 +271,19 @@ async function importWorkflow() {
       n.inputs && typeof n.inputs === 'object' && !Array.isArray(n.inputs))) {
       throw Error('This is not API-format JSON. In ComfyUI, use Export (API) or Save (API Format).');
     }
+    // Only ask ComfyUI for metadata for loaders used in this import.
+    const loaders = new Set(entries.filter(([,node]) => Object.keys(node.inputs).some(key => MODEL_FIELDS.test(key))).map(([,node]) => node.class_type));
+    await Promise.all([...loaders].filter(n => /^[a-zA-Z0-9_.-]{1,100}$/.test(n)).slice(0,32).map(loadNodeSpec));
+    if ($('workflow').files[0] !== file) return;
     for (const [id, node] of entries) for (const [key, value] of Object.entries(node.inputs)) {
       const kind = fieldKind(node, key, value);
       if (!kind) continue;
       if (fields.length >= 250) continue;
       const title = String(node._meta?.title || node.class_type);
-      fields.push({id, key, value, kind, title: title + ' · ' + key + ' (#' + id + ')'});
+      fields.push({id, key, value, kind, choices:kind === 'model' ? installedChoices(node,key) : [], strength:/^strength_(model|clip)$/.test(key), title: title + ' · ' + key + ' (#' + id + ')'});
     }
     custom = data;
+    updateTargets();
     fields.forEach(buildControls);
     $('configure').open = true;
     reportImport(file.name + ' · ' + entries.length + ' nodes' + (fields.length === 250 ? ' · showing up to 250 inputs' : ''));
@@ -185,9 +326,11 @@ async function customGraph() {
     if (kind === 'boolean') edited = checked;
     if (kind === 'number') {
       edited = Number(value);
-      if (!value || !Number.isFinite(edited) || (Number.isInteger(field.value) && !Number.isSafeInteger(edited)))
+      if (!value || !Number.isFinite(edited) || (!field.strength && Number.isInteger(field.value) && !Number.isSafeInteger(edited)))
         throw Error('Enter a valid number for ' + field.title + '.');
     }
+    if (kind === 'model' && value !== field.value && !field.choices.includes(value))
+      throw Error('Choose an installed file for ' + field.title + '.');
     if (kind === 'seed') edited = selectedSeed(input, field.lock);
     if (kind === 'image') edited = await uploadImage(file);
     graph[id].inputs[key] = edited;
@@ -254,6 +397,14 @@ function showOutputs(outputs) {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function loadNodeSpec(name) {
+  if (Object.hasOwn(nodeSpecs, name)) return;
+  try {
+    const info = await api('object_info/' + encodeURIComponent(name));
+    if (Object.hasOwn(info,name)) Object.defineProperty(nodeSpecs,name,{value:info[name], configurable:true});
+  } catch { /* The exported inputs are still usable when metadata is unavailable. */ }
+}
+
 async function boot() {
   if (!localPage) {
     $('connection').textContent = 'Local setup required';
@@ -269,6 +420,12 @@ async function boot() {
   }
   connected = true;
   $('connection').textContent = 'ComfyUI connected';
+  void Promise.all([loadNodeSpec('LoraLoader'),loadNodeSpec('LoraLoaderModelOnly'),(async () => {
+    try {
+      const list = await api('models/loras');
+      if (Array.isArray(list)) loraNames = [...new Set(list.filter(n => typeof n === 'string'))];
+    } catch { /* Optional feature: starter and import can still run. */ }
+  })()]).then(syncLoras);
   try {
     const list = await api('models/checkpoints');
     if (!Array.isArray(list)) throw Error('Unexpected model list.');
@@ -284,9 +441,11 @@ async function boot() {
 }
 
 $('workflow').addEventListener('change', importWorkflow);
-mode.addEventListener('change', () => { fields.forEach(field => field.toggle()); sync(); });
-$('open-import').onclick = () => { mode.value = 'custom'; fields.forEach(field => field.toggle()); sync(); $('workflow').click(); };
+mode.addEventListener('change', () => { clearLoras(); fields.forEach(field => field.toggle()); sync(); });
+$('open-import').onclick = () => { if (mode.value !== 'custom') clearLoras(); mode.value = 'custom'; fields.forEach(field => field.toggle()); sync(); $('workflow').click(); };
 checkpoint.addEventListener('change', sync);
+$('lora-target').addEventListener('change', syncLoras);
+$('add-lora').onclick = addLora;
 $('compose').addEventListener('submit', async event => {
   event.preventDefault();
   if (run.disabled) return;
@@ -302,7 +461,9 @@ $('compose').addEventListener('submit', async event => {
   say('Preparing workflow…');
   let ws, promptId;
   try {
+    const {target, rows} = selectedLoras();
     const graph = mode.value === 'starter' ? starterGraph(text) : await customGraph();
+    applyLoras(graph, target, rows);
     say('Submitting workflow…');
     const clientId = Array.from(crypto.getRandomValues(new Uint32Array(4)), x => x.toString(16).padStart(8, '0')).join('');
     const socket = new URL('/ws', location.href);

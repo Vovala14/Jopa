@@ -30,3 +30,15 @@
 .local-panel .check-line{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
 .local-panel input[type=checkbox]{width:auto;accent-color:var(--accent);flex:none}
 #custom-controls:not(:empty){padding-top:8px;gap:12px}
+
+#addons { display: grid; gap: .65rem; }
+#addons > summary { cursor: pointer; }
+#addons > :not(summary) { margin-top: .6rem; }
+#addons .lora-row { padding: .75rem; border: 1px solid var(--line, #39343f); border-radius: .65rem; }
+#addons .lora-row button { justify-self: start; }
+#addons [hidden] { display: none !important; }
+#addons button{font:inherit;font-size:12px;color:var(--text);border:1px solid var(--line);background:var(--surface);padding:7px 9px;border-radius:6px;cursor:pointer}
+#addons button:disabled{opacity:.6;cursor:default}
+.lora-row label{min-width:0}
+.lora-row .local-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.model-guides a{color:var(--focus);text-decoration:underline}

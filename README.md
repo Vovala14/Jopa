@@ -29,4 +29,6 @@ The public demo includes image and video modes, reusable prompt presets, a local
 **Appearance** offers Studio, Theater and Stack layouts, four accents, and
 comfortable or compact spacing. Preferences are stored in your browser, with
 a one-click reset. The optional [local ComfyUI setup](COMFYUI.md) adds a visible
-workflow import button, editable inputs, image upload and seed locking.
+workflow import, editable inputs, image upload, seed locking and optional LoRA
+stacking with adjustable strengths. Bring a working API workflow for Qwen Image,
+Z-Image, Krea 2, or another ComfyUI model family.

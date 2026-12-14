@@ -26,6 +26,37 @@ Pick **Text to image**, select an installed **SD 1.5 or SDXL Base** checkpoint (
 
 If Jopa can't find a model or node, run the workflow in ComfyUI first to see what's missing. If `/jopa/` gives a 404, check that `__init__.py` is directly inside `custom_nodes/Jopa`, restart ComfyUI, and check its console for import errors.
 
+### Qwen Image, Z-Image, Krea 2 and other model families
+
+Use the ComfyUI guides for [Qwen Image](https://docs.comfy.org/tutorials/image/qwen/qwen-image),
+[Z-Image](https://docs.comfy.org/tutorials/image/z-image/z-image-turbo), or
+[Krea 2 RAW and Turbo](https://blog.comfy.org/p/krea-2-open-source-models-are-now).
+Open the template in your own ComfyUI and install the model files and nodes it
+requires, then export it in API format and import it into Jopa. These families
+use different pipelines and are not interchangeable in the SD 1.5 / SDXL starter.
+
+**Choose editable inputs** can show installed model, text encoder, VAE and LoRA
+choices for compatible loader nodes. ComfyUI supplies the options. A listed file
+is not necessarily compatible: only swap components that match the workflow's
+model family, architecture and loader. With custom nodes that don't advertise
+options, set the model in ComfyUI before export.
+
+### Add optional LoRAs
+
+Open **Optional LoRAs**, click **Add LoRA**, and choose from the LoRAs installed
+in ComfyUI. You can add up to eight, applied in listed order. Start with a weight
+near the LoRA author's recommendation, or try 0.7. Zero disables that part of a
+LoRA. Negative and fractional values are allowed, from -10 to 10. The starter
+has separate model and text encoder strengths.
+
+For an imported workflow, select a supported model loader. Jopa adds LoRAs after
+that loader on the queued copy, without modifying the exported JSON. For
+standalone diffusion loaders, **Model strength** is available but the text
+encoder is left alone. If the graph already includes LoRA nodes, you can edit
+their exposed file and strength inputs instead of stacking additional copies.
+For other loader types, add the LoRA in ComfyUI and re-export. The public demo
+does not run LoRAs or download models.
+
 ### Customize the local studio
 
 Use **Appearance** to choose Studio (controls left), Theater (preview left), or
