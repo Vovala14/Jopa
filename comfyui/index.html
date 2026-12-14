@@ -19,7 +19,7 @@
     <form id="compose" class="panel local-panel">
       <h2>Compose</h2>
       <label for="mode">Workflow</label>
-      <div class="workflow-bar"><select id="mode"><option value="starter">Text to image</option><option value="custom">Imported workflow</option></select><button type="button" id="open-import">Import workflow</button></div>
+      <div class="workflow-bar"><select id="mode"><option value="starter">SD 1.5 / SDXL starter</option><option value="custom">Imported workflow</option></select><button type="button" id="open-import">Import workflow</button></div>
       <div id="starter" class="local-fields">
         <label for="checkpoint">Installed SD 1.5 or SDXL Base checkpoint</label>
         <select id="checkpoint" required><option value="">Looking for checkpoints…</option></select>
@@ -29,6 +29,8 @@
         </div>
       </div>
       <div id="custom" class="local-fields" hidden>
+        <p class="local-note">For Qwen Image, Z-Image, Krea 2 and other models, import the API export of a working ComfyUI workflow. The starter is only for SD 1.5 and SDXL.</p>
+        <p class="local-note model-guides">ComfyUI guides: <a href="https://docs.comfy.org/tutorials/image/qwen/qwen-image" target="_blank" rel="noopener noreferrer">Qwen Image</a> · <a href="https://docs.comfy.org/tutorials/image/z-image/z-image-turbo" target="_blank" rel="noopener noreferrer">Z-Image</a> · <a href="https://blog.comfy.org/p/krea-2-open-source-models-are-now" target="_blank" rel="noopener noreferrer">Krea 2</a></p>
         <label for="workflow">Trusted workflow JSON (API format)</label>
         <input id="workflow" type="file" accept=".json,application/json">
         <span id="workflow-status" class="local-note" role="status">Export it from ComfyUI in API format.</span>
@@ -45,6 +47,14 @@
         <label class="check-line"><input id="lock-seed" type="checkbox"> Lock seed</label>
         <p class="local-note" id="seed-info">Lock to keep the same seed while editing your prompt. Roll picks and locks a new seed.</p>
       </div>
+      <details id="addons">
+        <summary>Optional LoRAs</summary>
+        <p id="lora-help" class="local-note">Use LoRAs trained for your loaded model family. Negative weights are allowed; zero is off.</p>
+        <div id="lora-target-field" hidden><label for="lora-target">Apply to model loader</label><select id="lora-target" aria-describedby="lora-help"></select></div>
+        <div id="lora-stack" class="local-fields"></div>
+        <button id="add-lora" type="button" disabled>Add LoRA</button>
+        <p id="lora-status" class="local-note" role="status"></p>
+      </details>
       <button id="run" type="submit" class="generate" disabled>Queue on ComfyUI</button>
       <p class="local-note">Jopa includes no models. It runs the workflow using your installed ComfyUI models and nodes.</p>
     </form>
