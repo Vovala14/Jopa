@@ -114,3 +114,15 @@ this browser, scoped to the original ComfyUI URL; changing host, port, or
 browser profile changes storage. It does not sync devices. Download important
 files for backup. Deleting a Collection copy does not delete the corresponding
 output in ComfyUI. The static demo's sample collection is separate.
+### Reuse characters by tag
+
+Save a character with a unique `@tag` in Character Studio, then type that tag in
+the regular Jopa Studio prompt. The starter replaces it with the saved character
+name and brief before queuing. In an imported workflow, expose the positive text
+input and turn on tag expansion for that field. Unknown and duplicate tags are
+flagged and left unchanged. Tags are browser-local, scoped to the ComfyUI URL;
+they are not model tokens and do not guarantee face consistency.
+
+The GitHub Pages demo shows tag lookup and LoRA strength controls without running
+any model or uploading weights. To apply an actual LoRA, use the local Studio's
+**Optional LoRAs** with an installed, compatible LoRA.

@@ -49,6 +49,11 @@ def smoke():
                     assert page.evaluate("getComputedStyle(document.body).backgroundColor === 'rgb(19, 19, 19)'")
                     if name == "Character Studio":
                         expect(page.get_by_role("button", name="Render selected view")).to_be_disabled()
+                        page.locator("#name").fill("Fenn")
+                        page.locator("#tag").fill("@fenn")
+                        page.locator("#brief").fill("Blue scarf")
+                        page.get_by_role("button", name="Save character", exact=True).click()
+                        expect(page.get_by_role("status")).to_contain_text("Character saved in this browser.")
                     if name == "GLB Creation":
                         expect(page.get_by_role("button", name="Generate GLB")).to_be_disabled()
                         page.locator("#glb-mode").select_option("refine")
@@ -67,6 +72,15 @@ def smoke():
                         expect(page.get_by_role("status")).to_contain_text("Nothing saved")
                 nav.get_by_role("link", name="Studio", exact=True).click()
                 expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
+                page.locator("#prompt").fill("@fenn steps into frame")
+                expect(page.locator("#tag-status")).to_contain_text("Briefs found: @fenn")
+                page.get_by_text("Optional LoRAs", exact=True).click()
+                page.get_by_role("button", name="Add LoRA", exact=True).click()
+                page.get_by_label("LoRA name").fill("Example look")
+                page.get_by_label("Strength", exact=True).fill("1.35")
+                expect(page.get_by_label("Strength", exact=True)).to_have_value("1.35")
+                assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+                page.get_by_role("button", name="Remove LoRA").click()
                 assert not errors, errors
                 page.close()
             browser.close()
