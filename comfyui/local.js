@@ -323,6 +323,7 @@ async function customGraph() {
     const {input, kind, id, key} = field;
     if (kind === 'image' && !file) continue;
     let edited = value;
+    if (kind === 'text' && !/negative/i.test(key+' '+field.title+' '+(graph[id]._meta?.title || ''))) edited = await window.JopaCharacterTags.forQueue(value);
     if (kind === 'boolean') edited = checked;
     if (kind === 'number') {
       edited = Number(value);
@@ -462,7 +463,7 @@ $('compose').addEventListener('submit', async event => {
   let ws, promptId;
   try {
     const {target, rows} = selectedLoras();
-    const graph = mode.value === 'starter' ? starterGraph(text) : await customGraph();
+    const graph = mode.value === 'starter' ? starterGraph(await window.JopaCharacterTags.forQueue(text)) : await customGraph();
     applyLoras(graph, target, rows);
     say('Submitting workflow…');
     const clientId = Array.from(crypto.getRandomValues(new Uint32Array(4)), x => x.toString(16).padStart(8, '0')).join('');
