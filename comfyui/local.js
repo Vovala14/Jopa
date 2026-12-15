@@ -238,6 +238,18 @@ function buildControls(field, index) {
     note.textContent = 'Optional. Leave blank to keep ' + field.value + '.';
     wrap.append(note);
   }
+  if (field.kind === 'text' && !/negative/i.test(field.key+' '+field.title)) {
+    const tagOption = document.createElement('input'), tagLabel = document.createElement('label');
+    tagOption.type = 'checkbox'; tagLabel.className = 'check-line';
+    tagLabel.append(tagOption,'Expand character @tags (positive prompt only)');
+    wrap.append(tagLabel);
+    field.tagOption = tagOption;
+    tagOption.onchange = () => {
+      if (tagOption.checked) input.dataset.characterTags = '';
+      else delete input.dataset.characterTags;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+  }
   $('custom-controls').append(wrap);
   field.input = input; field.checkbox = checkbox;
   function toggle() { wrap.hidden = !checkbox.checked; input.disabled = !checkbox.checked || mode.value !== 'custom'; }
