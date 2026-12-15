@@ -7,16 +7,19 @@
     req.onerror = () => reject(req.error);
   });
   db.catch(() => {});
-  async function expand(text) {
-    const hits = [...text.matchAll(/(^|[^\w@.+-])(@[a-z0-9_-]+)(?![\w-])/gi)];
-    if (!hits.length) return {text, found:[], missing:[], ambiguous:[]};
-    const packs = await new Promise(async (resolve,reject) => {
+  async function list() {
+    return new Promise(async (resolve,reject) => {
       try {
         const req = (await db).transaction('characters').objectStore('characters').getAll();
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       } catch (e) { reject(e); }
     });
+  }
+  async function expand(text) {
+    const hits = [...text.matchAll(/(^|[^\w@.+-])(@[a-z0-9_-]+)(?![\w-])/gi)];
+    if (!hits.length) return {text, found:[], missing:[], ambiguous:[]};
+    const packs = await list();
     const found = new Set(), missing = new Set(), ambiguous = new Set();
     const expanded = text.replace(/(^|[^\w@.+-])(@[a-z0-9_-]+)(?![\w-])/gi, (original,prefix,tag) => {
       const matched = packs.filter(p => p.tag?.toLowerCase() === tag.toLowerCase());
@@ -28,7 +31,7 @@
     return {text:expanded,found:[...found],missing:[...missing],ambiguous:[...ambiguous]};
   }
   async function forQueue(text) { return (await expand(text)).text; }
-  window.JopaCharacterTags = {expand, forQueue};
+  window.JopaCharacterTags = {expand, forQueue, list};
   const status = document.getElementById('tag-status');
   const input = document.getElementById('prompt') || document.getElementById('text-prompt');
   const workflowInputs = document.getElementById('custom-controls');

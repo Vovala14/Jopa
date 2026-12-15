@@ -234,6 +234,16 @@ function buildControls(field, index) {
     field.lock = lock;
   }
   if (field.kind === 'image') {
+    const masterSelect = document.createElement('select');
+    const masterLabel = document.createElement('label');
+    masterLabel.textContent = 'Use a saved character master';
+    masterSelect.append(option('','Do not use a saved master'));
+    masterLabel.append(masterSelect); wrap.append(masterLabel);
+    field.masterSelect = masterSelect;
+    window.JopaCharacterTags.list().then(packs => {
+      for (const p of packs.filter(p => p.tag && p.master instanceof Blob))
+        masterSelect.append(option(p.id,p.tag+' · '+p.name));
+    }).catch(() => {masterLabel.hidden = true;});
     const note = document.createElement('p'); note.className = 'local-note';
     note.textContent = 'Optional. Leave blank to keep ' + field.value + '.';
     wrap.append(note);
@@ -329,11 +339,11 @@ async function uploadImage(file) {
 async function customGraph() {
   const graph = JSON.parse(JSON.stringify(custom));
   const selected = fields.filter(field => field.checkbox.checked).map(field => ({
-    field, value: field.input.value, checked: field.input.checked, file: field.input.files?.[0]
+    field, value: field.input.value, checked: field.input.checked, file: field.input.files?.[0], masterId: field.masterSelect?.value
   }));
-  for (const {field, value, checked, file} of selected) {
+  for (const {field, value, checked, file, masterId} of selected) {
     const {input, kind, id, key} = field;
-    if (kind === 'image' && !file) continue;
+    if (kind === 'image' && !file && !masterId) continue;
     let edited = value;
     if (kind === 'text' && field.tagOption?.checked) edited = await window.JopaCharacterTags.forQueue(value);
     if (kind === 'boolean') edited = checked;
@@ -345,7 +355,18 @@ async function customGraph() {
     if (kind === 'model' && value !== field.value && !field.choices.includes(value))
       throw Error('Choose an installed file for ' + field.title + '.');
     if (kind === 'seed') edited = selectedSeed(input, field.lock);
-    if (kind === 'image') edited = await uploadImage(file);
+    if (kind === 'image') {
+      if (file && masterId) throw Error('Choose either a file or a saved character master for '+field.title+'.');
+      let reference = file;
+      if (masterId) {
+        const pack = (await window.JopaCharacterTags.list()).find(p => p.id === masterId);
+        if (!(pack?.master instanceof Blob)) throw Error('That character master is no longer saved. Reopen the workflow.');
+        const ext = {'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[pack.master.type];
+        if (!ext) throw Error('The saved character master must be PNG, JPEG, or WebP.');
+        reference = new File([pack.master],'character-master-'+crypto.randomUUID()+'.'+ext,{type:pack.master.type});
+      }
+      edited = await uploadImage(reference);
+    }
     graph[id].inputs[key] = edited;
   }
   return graph;
