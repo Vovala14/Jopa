@@ -8,7 +8,7 @@
   });
   db.catch(() => {});
   async function expand(text) {
-    const hits = [...text.matchAll(/(^|[^\w@.+-])(@[a-z0-9_-]+)\b/gi)];
+    const hits = [...text.matchAll(/(^|[^\w@.+-])(@[a-z0-9_-]+)(?![\w-])/gi)];
     if (!hits.length) return {text, found:[], missing:[], ambiguous:[]};
     const packs = await new Promise(async (resolve,reject) => {
       try {
@@ -18,7 +18,7 @@
       } catch (e) { reject(e); }
     });
     const found = new Set(), missing = new Set(), ambiguous = new Set();
-    const expanded = text.replace(/(^|[^\w@.+-])(@[a-z0-9_-]+)\b/gi, (original,prefix,tag) => {
+    const expanded = text.replace(/(^|[^\w@.+-])(@[a-z0-9_-]+)(?![\w-])/gi, (original,prefix,tag) => {
       const matched = packs.filter(p => p.tag?.toLowerCase() === tag.toLowerCase());
       if (!matched.length) { missing.add(tag); return original; }
       if (matched.length > 1) { ambiguous.add(tag); return original; }
@@ -36,7 +36,7 @@
   window.JopaCharacterTags = {expand, forQueue};
   const status = document.getElementById('tag-status');
   const input = document.getElementById('prompt') || document.getElementById('text-prompt');
-  const workflowInputs = document.getElementById('workflow-fields');
+  const workflowInputs = document.getElementById('custom-controls');
   let revision = 0;
   async function update(inputText = input?.value || '') {
     if (!status) return;
