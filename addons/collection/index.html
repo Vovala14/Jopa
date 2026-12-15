@@ -1,12 +1,15 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Jopa / Collection</title><link rel="stylesheet" href="collection.css">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Collection | Jopa</title>
+<link rel="icon" href="../../assets/jopa-mark.svg"><link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../appearance.css"><link rel="stylesheet" href="../studio-shell.css"><script src="../../appearance.js" defer></script>
 <script type="module" src="collection-page.mjs"></script>
-</head><body><main>
-<nav aria-label="Studio"><a href="../../">Studio</a><a href="../character-studio/">Character Studio</a><a href="../mesh-to-video/">Mesh to Video</a></nav>
-<header><p class="kicker">LOCAL WORKSPACE</p><h1>Collection</h1><p>Images and videos you save from the add-ons stay in this browser. Download anything you want to keep outside it.</p></header>
-<p id="message" role="status">Loading collection…</p>
-<section aria-label="Saved images and videos" id="outputs"></section>
-</main></body></html>
+</head><body class="addon-page"><div class="shell">
+<aside class="rail"><a class="brand" href="../../" aria-label="Jopa home"><img class="jopa-mark" src="../../assets/jopa-mark.svg" alt="" width="38" height="38"><span>Jopa<small>CREATIVE STUDIO</small></span></a>
+<nav class="rail-nav" aria-label="Workspace"><p class="label">WORKSPACE</p><a class="nav-item" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Studio</span></a><p class="label rail-nav-group">ADD-ONS</p><a class="nav-item" href="../character-studio/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg><span>Character Studio</span></a><a class="nav-item" href="../mesh-to-video/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 5v10l-8 5-8-5V7zM4 7l8 5 8-5m-8 5v10"/></svg><span>Mesh to Video</span></a><a class="nav-item active" href="../collection/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M7 3h10M8 16l3-3 2 2 2-2 2 3"/></svg><span>Collection</span></a></nav>
+<div class="rail-footer"><div class="rail-note"><span class="live-dot"></span><div>Bring your own workflow<small>No bundled models</small></div></div></div></aside>
+<main class="main"><div class="topbar"><div class="crumb"><a href="../../">Workspace</a><b>/</b><strong>Collection</strong></div><div class="top-actions"><details class="appearance"><summary>Appearance</summary><div class="appearance-controls">
+<label>Layout<select data-appearance="layout"><option value="studio">Studio · controls left</option><option value="theater">Theater · preview left</option><option value="stack">Stack · single column</option></select></label>
+<label>Accent<select data-appearance="accent"><option value="red">Studio red</option><option value="amber">Amber</option><option value="mint">Mint</option><option value="violet">Violet</option></select></label>
+<label>Density<select data-appearance="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+<button type="button" data-appearance-reset>Reset appearance</button></div></details></div></div>
+<header class="intro"><div><p class="label eyebrow"><i></i> STUDIO ADD-ONS</p><h1>Collection</h1><p>Images and videos you save from the add-ons stay in this browser. Download a copy to keep them elsewhere.</p></div></header><p class="addon-status" id="message" role="status">Loading collection...</p><section class="media-grid" aria-label="Saved images and videos" id="outputs"></section></main></div></body></html>

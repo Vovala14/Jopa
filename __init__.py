@@ -15,6 +15,7 @@ _ASSETS = {
     "assets/jopa-mark.svg": "assets/jopa-mark.svg",
     "addons/": "addons/index.html",
     "addons/index.html": "addons/index.html",
+    "addons/studio-shell.css": "addons/studio-shell.css",
     "addons/character-studio/": "addons/character-studio/index.html",
     "addons/character-studio/index.html": "addons/character-studio/index.html",
     "addons/character-studio/studio.mjs": "addons/character-studio/studio.mjs",

@@ -19,7 +19,7 @@ async function render() {
     outputs.replaceChildren();
     status.textContent = items.length ? items.length + ' saved' : 'Nothing saved yet. Use Save to Collection on an image or video in either add-on.';
     for (const item of items) {
-      const card = tag('article');
+      const card = tag('article'); card.className = 'panel addon-card';
       const url = URL.createObjectURL(item.blob);
       urls.add(url);
       const preview = tag(item.kind === 'video' && !item.animatedImage ? 'video' : 'img');
@@ -27,7 +27,7 @@ async function render() {
       else { preview.alt = item.title; preview.loading = 'lazy'; }
       preview.src = url;
       const tools = tag('div'); tools.className = 'actions';
-      const download = tag('a','Download'); download.href = url; download.download = item.filename;
+      const download = tag('a','Download'); download.className = 'addon-action'; download.href = url; download.download = item.filename;
       const remove = tag('button','Remove');
       remove.type = 'button';
       remove.addEventListener('click', async () => {

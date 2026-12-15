@@ -1,21 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Character Studio · Jopa</title><link rel="stylesheet" href="studio.css"><script type="module" src="studio.mjs"></script></head>
-<body><main>
-<nav><a href="../../">Jopa</a> / Character Studio <a href="../collection/">Collection</a></nav>
-<header><p class="eyebrow">Optional add-on</p><h1>Character Studio</h1><p>Build a reusable character from a brief or a master image, then make new views.</p></header>
-<section aria-labelledby="character"><h2 id="character">1. Character</h2>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>Character Studio | Jopa</title>
+<link rel="icon" href="../../assets/jopa-mark.svg"><link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../appearance.css"><link rel="stylesheet" href="../studio-shell.css"><script src="../../appearance.js" defer></script>
+<script type="module" src="studio.mjs"></script>
+</head><body class="addon-page"><div class="shell">
+<aside class="rail"><a class="brand" href="../../" aria-label="Jopa home"><img class="jopa-mark" src="../../assets/jopa-mark.svg" alt="" width="38" height="38"><span>Jopa<small>CREATIVE STUDIO</small></span></a>
+<nav class="rail-nav" aria-label="Workspace"><p class="label">WORKSPACE</p><a class="nav-item" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Studio</span></a><p class="label rail-nav-group">ADD-ONS</p><a class="nav-item active" href="../character-studio/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg><span>Character Studio</span></a><a class="nav-item" href="../mesh-to-video/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 5v10l-8 5-8-5V7zM4 7l8 5 8-5m-8 5v10"/></svg><span>Mesh to Video</span></a><a class="nav-item" href="../collection/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M7 3h10M8 16l3-3 2 2 2-2 2 3"/></svg><span>Collection</span></a></nav>
+<div class="rail-footer"><div class="rail-note"><span class="live-dot"></span><div>Bring your own workflow<small>No bundled models</small></div></div></div></aside>
+<main class="main"><div class="topbar"><div class="crumb"><a href="../../">Workspace</a><b>/</b><strong>Character Studio</strong></div><div class="top-actions"><details class="appearance"><summary>Appearance</summary><div class="appearance-controls">
+<label>Layout<select data-appearance="layout"><option value="studio">Studio · controls left</option><option value="theater">Theater · preview left</option><option value="stack">Stack · single column</option></select></label>
+<label>Accent<select data-appearance="accent"><option value="red">Studio red</option><option value="amber">Amber</option><option value="mint">Mint</option><option value="violet">Violet</option></select></label>
+<label>Density<select data-appearance="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+<button type="button" data-appearance-reset>Reset appearance</button></div></details></div></div>
+<header class="intro"><div><p class="label eyebrow"><i></i> STUDIO ADD-ONS</p><h1>Character Studio</h1><p>Create a reusable character from a brief or master image, then make views with your own workflow.</p></div></header>
+<div class="addon-layout"><div class="addon-stack"><section class="panel addon-card" aria-labelledby="character"><h2 id="character">Character brief</h2>
 <label>Saved character <select id="packs"><option value="">New character</option></select></label>
 <div class="fields"><label>Name <input id="name" maxlength="80"></label><label>Tag <input id="tag" maxlength="48" placeholder="e.g. @rowan"></label></div>
 <label>Character brief <textarea id="brief" maxlength="6000" rows="4" placeholder="Face, proportions, outfit, distinctive details…"></textarea></label>
 <div class="actions"><button id="save">Save character</button><button id="export" class="secondary">Export character JSON</button></div>
 </section>
-<section aria-labelledby="workflow"><h2 id="workflow">2. Workflow</h2>
+<section class="panel addon-card" aria-labelledby="workflow"><h2 id="workflow">Generation workflow</h2>
 <p id="connection"></p>
 <label>Trusted ComfyUI workflow exported in API format <input id="workflowFile" type="file" accept=".json"></label>
 <div class="fields"><label>Positive prompt input <select id="textField"><option value="">Import a workflow</option></select></label><label>Master reference input (optional) <select id="imageField"><option value="">No reference input</option></select></label></div>
 <p class="hint">Use text-to-image for new masters. For an identity-guided view, import an edit workflow and choose its LoadImage input. A tag is a local label, not an identity model.</p>
 </section>
-<section aria-labelledby="views"><h2 id="views">3. Master and views</h2>
+</div><div class="addon-stack addon-preview"><section class="panel addon-card" aria-labelledby="views"><h2 id="views">Master and views</h2>
 <label>Upload a master image <input id="masterFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
 <figure id="masterPanel" hidden><img id="master" alt="Character master"><figcaption><button id="saveMaster" class="secondary">Save master to Collection</button></figcaption></figure>
 <label>View <select id="preset"></select></label>
@@ -23,4 +33,4 @@
 <div class="actions"><button id="render">Render selected view</button><button id="copy" class="secondary">Copy prompt</button></div>
 <p id="status" role="status" aria-live="polite"></p><div id="results"></div>
 </section>
-</main></body></html>
+</div></div></main></div></body></html>
