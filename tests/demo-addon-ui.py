@@ -1,0 +1,68 @@
+"""Check the public demo at its project URL layout using desktop and phone sizes."""
+import functools
+import os
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Pages(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        if not self.path.startswith("/Jopa/"):
+            self.send_error(404)
+            return
+        self.path = self.path[len("/Jopa"):]
+        super().do_GET()
+
+
+def smoke():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Pages, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/Jopa/"
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+            for width in [360, 1280]:
+                page = browser.new_page(viewport={"width": width, "height": 900})
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
+                page.goto(base)
+                nav = page.get_by_role("navigation", name="Workspace")
+                expect(page.get_by_role("link", name="Saved outputs")).to_be_visible()
+                expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
+                page.get_by_text("Appearance", exact=True).click()
+                page.locator('[data-appearance="accent"]').select_option("mint")
+                for name in ["Character Studio", "Mesh to Video", "Collection"]:
+                    nav.get_by_role("link", name=name, exact=True).click()
+                    expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+                    expect(nav.get_by_role("link", name=name, exact=True)).to_have_attribute("aria-current", "page")
+                    expect(page.locator("html")).to_have_attribute("data-accent", "mint")
+                    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), (width, name)
+                    assert page.evaluate("getComputedStyle(document.body).backgroundColor === 'rgb(19, 19, 19)'")
+                    if name == "Character Studio":
+                        expect(page.get_by_role("button", name="Render selected view")).to_be_disabled()
+                    if name == "Mesh to Video":
+                        expect(page.locator("#viewport canvas")).to_be_visible()
+                        expect(page.get_by_role("button", name="Render video")).to_be_disabled()
+                    if name == "Collection":
+                        expect(page.get_by_role("status")).to_contain_text("Nothing saved")
+                nav.get_by_role("link", name="Studio", exact=True).click()
+                expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
+                assert not errors, errors
+                page.close()
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    smoke()
+    print("PASS: demo sidebar and add-on navigation, shared appearance, responsive layout, WebGL and preview-only behavior.")

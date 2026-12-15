@@ -78,13 +78,14 @@ $('meshes').onchange=async()=>{
     });
     draw();status(models.length?models.length+' mesh(es) ready.':'No meshes selected.');
   }catch(e){pending.forEach(m=>dispose(m.rig));status(e.message);}
-  finally{$('meshes').disabled=false;$('render').disabled=false;}
+  finally{$('meshes').disabled=false;$('render').disabled=!local;}
 };
 for(const id of ['preview','start','end','elevation','color']) $(id).addEventListener('input',()=>draw());
 draw();
 
 let graph, output, lastJob;
 const local = location.pathname.startsWith('/jopa/addons/mesh-to-video/');
+$('render').disabled = !local;
 $('server').textContent = local ? 'Connected to this ComfyUI server.' : 'Public preview: you can stage GLBs and download frames here. Open this add-on from your ComfyUI Jopa page to render.';
 function addOption(select,text,value){select.add(new Option(text,value));}
 $('workflow').onchange=async()=>{
