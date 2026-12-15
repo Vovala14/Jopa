@@ -335,7 +335,7 @@ async function customGraph() {
     const {input, kind, id, key} = field;
     if (kind === 'image' && !file) continue;
     let edited = value;
-    if (kind === 'text' && !/negative/i.test(key+' '+field.title+' '+(graph[id]._meta?.title || ''))) edited = await window.JopaCharacterTags.forQueue(value);
+    if (kind === 'text' && field.tagOption?.checked) edited = await window.JopaCharacterTags.forQueue(value);
     if (kind === 'boolean') edited = checked;
     if (kind === 'number') {
       edited = Number(value);

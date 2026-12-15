@@ -27,12 +27,7 @@
     });
     return {text:expanded,found:[...found],missing:[...missing],ambiguous:[...ambiguous]};
   }
-  async function forQueue(text) {
-    const result = await expand(text);
-    if (result.missing.length || result.ambiguous.length)
-      throw Error([result.missing.length ? 'Unknown character tags: '+result.missing.join(', '):'',result.ambiguous.length ? 'Duplicate character tags: '+result.ambiguous.join(', '):''].filter(Boolean).join('. '));
-    return result.text;
-  }
+  async function forQueue(text) { return (await expand(text)).text; }
   window.JopaCharacterTags = {expand, forQueue};
   const status = document.getElementById('tag-status');
   const input = document.getElementById('prompt') || document.getElementById('text-prompt');
@@ -48,7 +43,7 @@
     } catch(e) { if (version === revision) status.textContent = 'Browser character storage is unavailable.'; }
   }
   input?.addEventListener('input',() => update());
-  workflowInputs?.addEventListener('input', e => { if (e.target.matches('input[type=text],textarea')) update(e.target.value); });
+  workflowInputs?.addEventListener('input', e => { if (e.target.matches('textarea[data-character-tags]')) update(e.target.value); });
   window.addEventListener('focus', () => update());
   update();
   const rows = document.getElementById('demo-loras'), add = document.getElementById('demo-add-lora');

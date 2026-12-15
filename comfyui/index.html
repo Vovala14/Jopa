@@ -44,7 +44,7 @@
         <details id="configure" hidden><summary>Choose editable inputs</summary><p class="local-note">Only selected fields change. Unselected inputs and node connections stay as exported.</p><div id="mapping"></div></details>
         <div id="custom-controls" class="local-fields"></div>
       </div>
-      <p class="local-note">Use a saved <a href="addons/character-studio/">Character Studio</a> @tag in the prompt or an editable positive text input. Jopa inserts the saved character brief, not the master image.</p><p class="local-note" id="tag-status" role="status"></p><div id="prompt-field" class="local-fields">
+      <p class="local-note">Use a saved <a href="addons/character-studio/">Character Studio</a> @tag in the prompt. For an imported workflow, enable tag expansion on the editable positive prompt field. Jopa inserts the saved brief, not the master image. Unknown or duplicate tags stay unchanged.</p><p class="local-note" id="tag-status" role="status"></p><div id="prompt-field" class="local-fields">
         <label for="text-prompt">Prompt</label>
         <textarea id="text-prompt" rows="4" placeholder="Describe the image you want to make…" maxlength="8000" required></textarea>
       </div>
