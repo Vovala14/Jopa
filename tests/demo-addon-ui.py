@@ -1,4 +1,5 @@
 """Check the public demo at its project URL layout using desktop and phone sizes."""
+import base64
 import functools
 import os
 import threading
@@ -39,7 +40,7 @@ def smoke():
                 expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
                 page.get_by_text("Appearance", exact=True).click()
                 page.locator('[data-appearance="accent"]').select_option("mint")
-                for name in ["Character Studio", "Mesh to Video", "Collection"]:
+                for name in ["Character Studio", "GLB Creation", "Mesh to Video", "Collection"]:
                     nav.get_by_role("link", name=name, exact=True).click()
                     expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
                     expect(nav.get_by_role("link", name=name, exact=True)).to_have_attribute("aria-current", "page")
@@ -48,6 +49,17 @@ def smoke():
                     assert page.evaluate("getComputedStyle(document.body).backgroundColor === 'rgb(19, 19, 19)'")
                     if name == "Character Studio":
                         expect(page.get_by_role("button", name="Render selected view")).to_be_disabled()
+                    if name == "GLB Creation":
+                        expect(page.get_by_role("button", name="Generate GLB")).to_be_disabled()
+                        page.locator("#glb-mode").select_option("refine")
+                        expect(page.locator("#glb-file")).to_be_visible()
+                        expect(page.get_by_role("button", name="Refine GLB")).to_be_disabled()
+                        page.locator("#glb-file").set_input_files({"name": "invalid.glb", "mimeType": "model/gltf-binary", "buffer": b"invalid"})
+                        expect(page.locator("#glb-file-note")).to_have_text("Choose a valid GLB v2 file.")
+                        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XSHsAAAAASUVORK5CYII=")
+                        page.locator("#glb-reference").set_input_files({"name": "fixture.png", "mimeType": "image/png", "buffer": png})
+                        expect(page.locator("#glb-preview")).to_be_visible()
+                        expect(page.locator("#glb-reference-note")).to_contain_text("fixture.png")
                     if name == "Mesh to Video":
                         expect(page.locator("#viewport canvas")).to_be_visible()
                         expect(page.get_by_role("button", name="Render video")).to_be_disabled()

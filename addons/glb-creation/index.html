@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>GLB Creation | Jopa</title>
+<link rel="icon" href="../../assets/jopa-mark.svg"><link rel="stylesheet" href="../../styles.css"><link rel="stylesheet" href="../../appearance.css"><link rel="stylesheet" href="../studio-shell.css"><script src="../../appearance.js" defer></script>
+<script type="module" src="studio.mjs"></script>
+</head><body class="addon-page"><div class="shell">
+<aside class="rail"><a class="brand" href="../../" aria-label="Jopa home"><img class="jopa-mark" src="../../assets/jopa-mark.svg" alt="" width="38" height="38"><span>Jopa<small>CREATIVE STUDIO</small></span></a>
+<nav class="rail-nav" aria-label="Workspace"><p class="label">WORKSPACE</p><a class="nav-item" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span>Studio</span></a><p class="label rail-nav-group">ADD-ONS</p><a class="nav-item" href="../character-studio/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2"/></svg><span>Character Studio</span></a><a class="nav-item active" href="../glb-creation/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 5v10l-8 5-8-5V7zM4 7l8 5 8-5m-8 5v10"/><path d="M12 6v4m-2-2h4"/></svg><span>GLB Creation</span></a><a class="nav-item" href="../mesh-to-video/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 5v10l-8 5-8-5V7zM4 7l8 5 8-5m-8 5v10"/></svg><span>Mesh to Video</span></a><a class="nav-item" href="../collection/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M7 3h10M8 16l3-3 2 2 2-2 2 3"/></svg><span>Collection</span></a></nav>
+<div class="rail-footer"><div class="rail-note"><span class="live-dot"></span><div>Bring your own workflow<small>No bundled models</small></div></div></div></aside>
+<main class="main"><div class="topbar"><div class="crumb"><a href="../../">Workspace</a><b>/</b><strong>GLB Creation</strong></div><div class="top-actions"><details class="appearance"><summary>Appearance</summary><div class="appearance-controls">
+<label>Layout<select data-appearance="layout"><option value="studio">Studio · controls left</option><option value="theater">Theater · preview left</option><option value="stack">Stack · single column</option></select></label>
+<label>Accent<select data-appearance="accent"><option value="red">Studio red</option><option value="amber">Amber</option><option value="mint">Mint</option><option value="violet">Violet</option></select></label>
+<label>Density<select data-appearance="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+<button type="button" data-appearance-reset>Reset appearance</button></div></details></div></div>
+<header class="intro"><div><p class="label eyebrow"><i></i> STUDIO ADD-ONS</p><h1>GLB Creation</h1><p>Preview the setup for turning a front reference into a GLB, or refining an existing mesh.</p></div></header>
+<div class="addon-layout glb-layout">
+<div class="addon-stack">
+<section class="panel addon-card" aria-labelledby="mesh-inputs">
+<h2 id="mesh-inputs">Mesh setup</h2>
+<label>Mode<select id="glb-mode"><option value="create">Image to GLB</option><option value="refine">Refine an existing GLB</option></select></label>
+<label id="starting-file" hidden>Starting mesh <input id="glb-file" type="file" accept=".glb,model/gltf-binary"></label>
+<p id="glb-file-note" role="status" hidden></p>
+<label>Front reference <input id="glb-reference" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<p id="glb-reference-note" role="status">Use a clear front view with the entire subject visible. A transparent PNG works well for a cutout.</p>
+</section>
+<section class="panel addon-card" aria-labelledby="glb-export">
+<h2 id="glb-export">Output</h2>
+<div class="actions"><button id="glb-generate" type="button" disabled>Generate GLB</button><a href="../mesh-to-video/" class="addon-action">Open Mesh to Video</a></div>
+<p>This is a UI preview, not a generator. It has no 3D backend. Selected files stay in this tab.</p>
+</section>
+</div>
+<div class="addon-stack addon-preview">
+<section class="panel addon-card">
+<h2>Front reference preview</h2>
+<div class="glb-board">
+  <div id="glb-empty" class="glb-empty">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 7 22 12v26L32 57 10 45V19zM10 19l22 13 22-13M32 32v25M21 13l22 13v13M21 49V26l22-13"/></svg>
+  <strong>No reference selected</strong><span>Choose an image to preview it here.</span>
+  </div>
+  <img id="glb-preview" alt="Selected front reference" hidden>
+</div>
+</section>
+</div>
+</div>
+</main></div></body></html>

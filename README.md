@@ -23,6 +23,7 @@ The optional [ComfyUI setup](COMFYUI.md) adds a real local studio: copy Jopa int
 After installing the [local ComfyUI add-on](COMFYUI.md), open **Optional add-ons** at `/jopa/`:
 
 - **Character Studio:** create a character, upload or render a master image, then reuse it in your own reference-enabled workflow to generate other angles.
+- **GLB Creation (UI preview):** try the controls for creating or refining a mesh. It previews local files but does not generate a GLB.
 - **Mesh to Video:** lay out up to three GLBs, capture the camera views as images, and send them to your own video workflow. The model receives image references, not the GLBs.
 - **Collection:** save generated images and videos from both add-ons in your browser, then preview, download, or remove them.
 
