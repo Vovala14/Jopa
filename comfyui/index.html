@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="dark"><title>Jopa / Local Studio</title>
 <link rel="icon" type="image/svg+xml" href="assets/jopa-mark.svg">
 <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="local.css">
-<link rel="stylesheet" href="appearance.css"><script src="appearance.js" defer></script><script src="local.js" defer></script>
+<link rel="stylesheet" href="appearance.css"><script src="appearance.js" defer></script><script src="character-tags.js" defer></script><script src="local.js" defer></script>
 </head>
 <body>
 <main class="local">
@@ -44,7 +44,7 @@
         <details id="configure" hidden><summary>Choose editable inputs</summary><p class="local-note">Only selected fields change. Unselected inputs and node connections stay as exported.</p><div id="mapping"></div></details>
         <div id="custom-controls" class="local-fields"></div>
       </div>
-      <div id="prompt-field" class="local-fields">
+      <p class="local-note">Use a saved <a href="addons/character-studio/">Character Studio</a> @tag in the prompt. For an imported workflow, enable tag expansion on the editable positive prompt field. Jopa inserts the saved brief, not the master image. Unknown or duplicate tags stay unchanged. To send a character master, explicitly select it on an editable LoadImage field.</p><p class="local-note" id="tag-status" role="status"></p><div id="prompt-field" class="local-fields">
         <label for="text-prompt">Prompt</label>
         <textarea id="text-prompt" rows="4" placeholder="Describe the image you want to make…" maxlength="8000" required></textarea>
       </div>

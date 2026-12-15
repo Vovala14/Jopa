@@ -37,7 +37,7 @@ class MockComfy(BaseHTTPRequestHandler):
         path = self.path
         if path.startswith("/jopa/"):
             assets = {"": "comfyui/index.html", "local.js": "comfyui/local.js", "local.css": "comfyui/local.css",
-                      "appearance.js": "appearance.js", "appearance.css": "appearance.css", "styles.css": "styles.css",
+                      "character-tags.js": "character-tags.js", "appearance.js": "appearance.js", "appearance.css": "appearance.css", "styles.css": "styles.css",
                       "assets/jopa-mark.svg": "assets/jopa-mark.svg"}
             filename = assets.get(path.removeprefix("/jopa/"))
             if filename:
@@ -75,7 +75,18 @@ def main():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(f"http://127.0.0.1:{server.server_port}/jopa/")
             page.select_option("#checkpoint", "sdxl.safetensors")
-            page.fill("#text-prompt", "A still life")
+            page.evaluate("""() => new Promise((resolve, reject) => {
+              const request = indexedDB.open('jopa-character-studio', 1);
+              request.onsuccess = () => {
+                const tx = request.result.transaction('characters', 'readwrite');
+                tx.objectStore('characters').put({id:'fixture', tag:'@fixture', name:'Fenn', brief:'a blue scarf'});
+                tx.oncomplete = resolve;
+                tx.onerror = reject;
+              };
+              request.onerror = reject;
+            })""")
+            page.fill("#text-prompt", "A still life with @fixture and @other")
+            expect(page.locator("#tag-status")).to_contain_text("Briefs found: @fixture")
             page.click("#addons summary")
             page.click("#add-lora")
             page.locator(".lora-row select").nth(0).select_option(LORAS[0])
@@ -88,6 +99,7 @@ def main():
             page.click("#run")
             expect(page.locator("#status")).to_contain_text("Finished")
             graph = QUEUED[-1]
+            assert graph["2"]["inputs"]["text"] == "A still life with Fenn: a blue scarf and @other"
             assert graph["2"]["inputs"]["clip"] == ["jopa_lora_1", 1]
             assert graph["5"]["inputs"]["model"] == ["jopa_lora_1", 0]
             assert graph["6"]["inputs"]["vae"] == ["1", 2]

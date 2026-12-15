@@ -11,6 +11,7 @@ _ASSETS = {
     "local.css": "comfyui/local.css",
     "appearance.css": "appearance.css",
     "appearance.js": "appearance.js",
+    "character-tags.js": "character-tags.js",
     "local.js": "comfyui/local.js",
     "assets/jopa-mark.svg": "assets/jopa-mark.svg",
     "addons/": "addons/index.html",
