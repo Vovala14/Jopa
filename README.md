@@ -18,6 +18,16 @@ To host your copy on GitHub Pages, open your new repo's **Settings → Pages**. 
 
 The optional [ComfyUI setup](COMFYUI.md) adds a real local studio: copy Jopa into `custom_nodes`, restart ComfyUI, then open `/jopa/` on the same server. Use an installed checkpoint or import an API workflow. The public demo still runs on bundled sample media.
 
+## Optional studio add-ons
+
+After installing the [local ComfyUI add-on](COMFYUI.md), open **Optional add-ons** at `/jopa/`:
+
+- **Character Studio:** create a character, upload or render a master image, then reuse it in your own reference-enabled workflow to generate other angles.
+- **Mesh to Video:** lay out up to three GLBs, capture the camera views as images, and send them to your own video workflow. The model receives image references, not the GLBs.
+- **Collection:** save generated images and videos from both add-ons in your browser, then preview, download, or remove them.
+
+These pages ship empty, without checkpoints, LoRAs, character packs, or meshes. They run on your ComfyUI server, not on GitHub Pages. The existing Studio and its demo still work separately. See the [setup and workflow mappings](COMFYUI.md#optional-studio-add-ons).
+
 ## What's included
 
 The public demo includes image and video modes, reusable prompt presets, a local reference picker, sample playback and download, and a browser-local Collection. Prompts and references aren't sent anywhere. Aspect ratio changes the still preview crop; downloads use the bundled samples.

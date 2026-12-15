@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Character Studio · Jopa</title><link rel="stylesheet" href="studio.css"><script type="module" src="studio.mjs"></script></head>
+<body><main>
+<nav><a href="../../">Jopa</a> / Character Studio <a href="../collection/">Collection</a></nav>
+<header><p class="eyebrow">Optional add-on</p><h1>Character Studio</h1><p>Build a reusable character from a brief or a master image, then make new views.</p></header>
+<section aria-labelledby="character"><h2 id="character">1. Character</h2>
+<label>Saved character <select id="packs"><option value="">New character</option></select></label>
+<div class="fields"><label>Name <input id="name" maxlength="80"></label><label>Tag <input id="tag" maxlength="48" placeholder="e.g. @rowan"></label></div>
+<label>Character brief <textarea id="brief" maxlength="6000" rows="4" placeholder="Face, proportions, outfit, distinctive details…"></textarea></label>
+<div class="actions"><button id="save">Save character</button><button id="export" class="secondary">Export character JSON</button></div>
+</section>
+<section aria-labelledby="workflow"><h2 id="workflow">2. Workflow</h2>
+<p id="connection"></p>
+<label>Trusted ComfyUI workflow exported in API format <input id="workflowFile" type="file" accept=".json"></label>
+<div class="fields"><label>Positive prompt input <select id="textField"><option value="">Import a workflow</option></select></label><label>Master reference input (optional) <select id="imageField"><option value="">No reference input</option></select></label></div>
+<p class="hint">Use text-to-image for new masters. For an identity-guided view, import an edit workflow and choose its LoadImage input. A tag is a local label, not an identity model.</p>
+</section>
+<section aria-labelledby="views"><h2 id="views">3. Master and views</h2>
+<label>Upload a master image <input id="masterFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<figure id="masterPanel" hidden><img id="master" alt="Character master"><figcaption><button id="saveMaster" class="secondary">Save master to Collection</button></figcaption></figure>
+<label>View <select id="preset"></select></label>
+<label>Prompt to render <textarea id="prompt" rows="5"></textarea></label>
+<div class="actions"><button id="render">Render selected view</button><button id="copy" class="secondary">Copy prompt</button></div>
+<p id="status" role="status" aria-live="polite"></p><div id="results"></div>
+</section>
+</main></body></html>

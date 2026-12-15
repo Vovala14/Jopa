@@ -79,3 +79,38 @@ queue until you lock, type, or roll a seed. The public demo shows the controls
 with sample media; only local ComfyUI uses the seed for generation. Supported seeds are
 integers from 0 to 9,007,199,254,740,991. If a workflow uses a larger number,
 change it in ComfyUI before exporting so Jopa does not silently round it.
+
+## Optional studio add-ons
+
+Open the add-ons from the local studio at `/jopa/`. There are no checkpoints or
+models included. First get your own workflow working in ComfyUI, then export it
+in API format. Import only workflows you trust. Use a workflow that saves its
+output and change model-specific settings in ComfyUI before exporting.
+
+### Character Studio
+
+Create a character and upload a clean master image, or import a text-to-image
+workflow and map its positive prompt to render a master. For new views,
+use an image-edit workflow that accepts a reference: map its `LoadImage`
+input to the master and choose a view prompt. A text-only graph cannot
+preserve identity from a reference; even edit workflows can drift.
+
+### Mesh to Video
+
+Load up to three self-contained GLBs. Set the opening camera angle and, if
+your video workflow takes an end frame, set the closing angle. Import its
+API export, map the starting image and prompt, and map the ending image
+only if your graph supports it. Jopa renders the reference images locally
+from the viewport. Your video workflow receives these images, not the
+meshes. The output is a generated video (not a rigged 3D animation), and
+it can change appearance, geometry, or motion between the reference frames.
+Keep both the GLBs and workflow files local. Use embedded mesh textures;
+files that rely on external assets are not portable.
+
+### Collection
+
+Use **Save to Collection** on a result. The add-ons share one collection in
+this browser, scoped to the original ComfyUI URL; changing host, port, or
+browser profile changes storage. It does not sync devices. Download important
+files for backup. Deleting a Collection copy does not delete the corresponding
+output in ComfyUI. The static demo's sample collection is separate.

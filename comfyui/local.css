@@ -42,3 +42,8 @@
 .lora-row label{min-width:0}
 .lora-row .local-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 .model-guides a{color:var(--focus);text-decoration:underline}
+
+.studio-addons{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem 1rem;margin:0 0 1.35rem;padding:.8rem 1rem;border:1px solid #463745;border-radius:12px}
+.studio-addons span{color:#c6b9c4;font-size:.85rem}
+.studio-addons a{color:inherit;text-underline-offset:.2em}
+.studio-addons a:focus-visible{outline:2px solid #f38b83;outline-offset:3px}
