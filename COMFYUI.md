@@ -121,7 +121,11 @@ the regular Jopa Studio prompt. The starter replaces it with the saved character
 name and brief before queuing. In an imported workflow, expose the positive text
 input and turn on tag expansion for that field. Unknown and duplicate tags are
 flagged and left unchanged. Tags are browser-local, scoped to the ComfyUI URL;
-they are not model tokens and do not guarantee face consistency.
+they are not model tokens and do not guarantee face consistency. To supply the
+actual master image, expose a compatible workflow's `LoadImage` input, then
+select **Use a saved character master** on that input. The image is uploaded
+to your ComfyUI server only when you queue. Leave the choice empty to keep
+the workflow's original image or supply your own file.
 
 The GitHub Pages demo shows tag lookup and LoRA strength controls without running
 any model or uploading weights. To apply an actual LoRA, use the local Studio's
