@@ -33,7 +33,7 @@ These pages ship empty, without checkpoints, LoRAs, character packs, or meshes. 
 
 ## What's included
 
-The public demo includes image and video modes, reusable prompt presets, a local reference picker, sample playback and download, and a browser-local Collection. Prompts and references aren't sent anywhere. Aspect ratio changes the still preview crop; downloads use the bundled samples.
+The public demo includes image and video modes, reusable prompt presets, a local reference picker, sample playback and download, and a browser-local Collection. Prompts and references aren't sent anywhere. Aspect ratio changes the still preview crop; downloads use the bundled samples. The Studio tools panel links to the public 3D add-ons and showcases Batch Image and Silent Video with existing sample media only.
 
 ## License
 

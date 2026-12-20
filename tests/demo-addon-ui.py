@@ -36,7 +36,7 @@ def smoke():
                 page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
                 page.goto(base)
                 nav = page.get_by_role("navigation", name="Workspace")
-                expect(page.get_by_role("link", name="Saved outputs")).to_be_visible()
+                expect(nav.get_by_role("link", name="Saved outputs", exact=True)).to_be_visible()
                 expect(page.get_by_role("heading", name="Studio", exact=True)).to_be_visible()
                 page.get_by_text("Appearance", exact=True).click()
                 page.locator('[data-appearance="accent"]').select_option("mint")
@@ -81,6 +81,36 @@ def smoke():
                 expect(page.get_by_label("Strength", exact=True)).to_have_value("1.35")
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
                 page.get_by_role("button", name="Remove LoRA").click()
+                requests = []
+                page.on("request", lambda req: requests.append(req.url))
+                tools = page.locator("#studio-tools")
+                for name, path in [
+                    ("Character Studio", "character-studio"),
+                    ("GLB Creation", "glb-creation"),
+                    ("Mesh to Video", "mesh-to-video"),
+                    ("Saved outputs", "collection"),
+                ]:
+                    expect(tools.get_by_role("link", name=name)).to_have_attribute("href", f"addons/{path}/")
+                tools.get_by_role("button", name="Batch Image").click()
+                expect(page.locator("#demo-batch-panel")).to_have_attribute("open", "")
+                page.locator("#demo-batch-text").fill("invalid")
+                page.get_by_role("button", name="Preview image batch").click()
+                expect(page.locator("#toast")).to_contain_text("JSON array")
+                page.locator("#demo-batch-file").set_input_files({
+                    "name": "prompts.json", "mimeType": "application/json",
+                    "buffer": b'["An arch","A train station"]'})
+                expect(page.locator("#toast")).to_contain_text("Loaded 2 prompts")
+                page.get_by_role("button", name="Preview image batch").click()
+                cards = page.locator("#demo-batch-cards article")
+                expect(cards).to_have_count(2)
+                expect(cards.nth(1)).to_contain_text("A train station")
+                tools.get_by_role("button", name="Silent Video").click()
+                page.get_by_role("button", name="Preview silent sample").click()
+                expect(page.locator("#preview-video")).to_be_visible()
+                expect(page.locator("#preview-meta")).to_contain_text("SILENT SAMPLE")
+                expect(page.locator("#download")).to_have_attribute("href","assets/red-horizon.mp4")
+                assert all(req.startswith(base) and "/api/" not in req for req in requests), requests
+                assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
                 assert not errors, errors
                 page.close()
             browser.close()
@@ -91,4 +121,4 @@ def smoke():
 
 if __name__ == "__main__":
     smoke()
-    print("PASS: demo sidebar and add-on navigation, shared appearance, responsive layout, WebGL and preview-only behavior.")
+    print("PASS: demo sidebar and add-on navigation, shared appearance, responsive layout, WebGL and sample-only Batch Image and Silent Video.")
