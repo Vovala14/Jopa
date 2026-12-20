@@ -34,6 +34,7 @@ function setMode(next){
  mode=next;
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  $('quality-box').hidden=mode==='video';$('length-box').hidden=mode==='image';
+ $('demo-batch-panel').hidden=mode!=='image';$('demo-silent-panel').hidden=mode!=='video';
  $('generate-label').textContent='Create '+mode+' preview';
  $('prompt').placeholder=mode==='video'?'Describe the scene and how it should move…':'Describe the scene you want to create…';
 }
@@ -48,7 +49,7 @@ function display(x){
  if(v){vid.poster=looks[0].art;if(!vid.getAttribute('src'))vid.src=look.clip}else{im.src=look.art;im.alt=look.alt;}
  $('canvas-kicker').textContent=x.prompt?'DEMO IMAGE':'SAMPLE FRAME';
  $('art-title').textContent=look.name;$('art-caption').textContent=look.line;
- $('preview-meta').textContent=v?'SAMPLE VIDEO / 16:9 / 4 SEC':('IMAGE / '+x.ratio+' / '+x.setting.toUpperCase());
+ $('preview-meta').textContent=v?(x.silent?'SILENT SAMPLE / 16:9 / 4 SEC':'SAMPLE VIDEO / 16:9 / 4 SEC'):('IMAGE / '+x.ratio+' / '+x.setting.toUpperCase());
  $('download').href=v?look.clip:look.art;$('download').download=v?'jopa-sample.mp4':'jopa-sample.'+'webp';syncSave();
 }
 function persist(){
@@ -79,5 +80,57 @@ $('expand').onclick=()=>{const v=current.mode==='video',look=looks[current.look]
 $('help').onclick=()=>{const info=document.createElement('p');info.textContent='Choose Image or Video and write a prompt, or start with a preset. Create preview loads bundled sample media, not a generation engine. References stay on this device. Video settings are here to show the intended workflow; the demo always plays one four-second sample. Save keeps previews in this browser’s Collection.';openDialog('Studio guide',info);};
 $('close-dialog').onclick=()=>$('dialog').close();$('dialog').addEventListener('close',()=>$('dialog-body').replaceChildren());
 looks.forEach((look,i)=>{const button=document.createElement('button');button.type='button';button.className='preset';button.innerHTML='<img alt=""><span><strong></strong><small></small></span>'+icon('plus');button.querySelector('img').src=look.art;button.querySelector('strong').textContent=look.name;button.querySelector('small').textContent=look.label;button.onclick=()=>useLook(i);$('preset-grid').append(button);});
+
+for(const button of document.querySelectorAll('[data-demo-panel]')){
+ button.addEventListener('click',()=>{
+  if(button.dataset.demoMode) setMode(button.dataset.demoMode);
+  const panel=$(button.dataset.demoPanel);
+  panel.open=true;
+  panel.scrollIntoView({block:'nearest'});
+  panel.querySelector('summary').focus({preventScroll:true});
+ });
+}
+function demoBatchPrompts(raw){
+ if(raw.length>1024*1024)throw Error('Use less than 1 MB of prompt text.');
+ let list;
+ try{list=JSON.parse(raw)}catch{throw Error('Enter a JSON array such as ["A canyon", "A train platform"].')}
+ if(!Array.isArray(list)||!list.length||list.length>50||list.some(x=>typeof x!=='string'||!x.trim()||x.length>12000))
+  throw Error('Use 1 to 50 nonempty text prompts, up to 12,000 characters each.');
+ return list.map(x=>x.trim());
+}
+$('demo-batch-file').onchange=async()=>{
+ const file=$('demo-batch-file').files[0];
+ if(!file)return;
+ try{
+  if(file.size>1024*1024)throw Error('Choose a JSON file under 1 MB.');
+  const list=demoBatchPrompts(await file.text());
+  if($('demo-batch-file').files[0]!==file)return;
+  $('demo-batch-text').value=JSON.stringify(list,null,2);
+  notify('Loaded '+list.length+' prompts on this device.');
+ }catch(error){if($('demo-batch-file').files[0]===file)notify(error.message);}
+};
+$('demo-batch-run').onclick=()=>{
+ const result=$('demo-batch-results'), cards=$('demo-batch-cards');
+ try{
+  const list=demoBatchPrompts($('demo-batch-text').value);
+  cards.replaceChildren(...list.map((prompt,i)=>{
+   const look=looks[i%looks.length],card=document.createElement('article');
+   const image=document.createElement('img'), detail=document.createElement('span');
+   const title=document.createElement('strong'),note=document.createElement('small');
+   card.className='preset demo-batch-card'; image.src=look.art; image.alt=look.alt; image.loading='lazy';
+   title.textContent='Sample '+(i+1)+': '+look.name; note.textContent=prompt;
+   detail.append(title,note);card.append(image,detail);return card;
+  }));
+  result.hidden=false;
+  notify(list.length+' sample previews ready. Nothing was generated or sent.');
+  result.scrollIntoView({block:'nearest'});
+ }catch(error){result.hidden=true;cards.replaceChildren();notify(error.message);}
+};
+$('demo-silent-run').onclick=()=>{
+ serial++;setMode('video');$('generate').disabled=false;
+ display({mode:'video',look:0,prompt:'',ratio:'16:9',setting:'4',silent:true});
+ notify('Showing the bundled silent sample. No model was called.');
+ $('canvas').scrollIntoView({block:'nearest'});
+};
 setMode('image');counter();display(current);
 

@@ -23,3 +23,5 @@ svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-wi
 .seed-row input{width:100%;min-width:0;padding:8px 10px;background:transparent;color:inherit;border:1px solid var(--line,#333);border-radius:6px;font:inherit;font-variant-numeric:tabular-nums}
 .seed-lock{display:flex;align-items:center;gap:7px;margin-top:8px;cursor:pointer}
 .seed-controls .form-note{margin:6px 0 0;text-align:left}
+
+.demo-tool-fields{display:grid;gap:7px;margin-top:10px}.demo-tool-fields textarea{min-height:78px;padding-bottom:11px}.demo-tool-fields input[type=file]{width:100%;max-width:100%;font-size:12px}.demo-tool-fields button{justify-self:start}.studio-tools .preset{padding:10px 12px}.demo-batch-card{overflow-wrap:anywhere}.demo-batch-card img{flex:none}
