@@ -18,6 +18,8 @@ To host your copy on GitHub Pages, open your new repo's **Settings → Pages**. 
 
 The optional [ComfyUI setup](COMFYUI.md) adds a real local studio: copy Jopa into `custom_nodes`, restart ComfyUI, then open `/jopa/` on the same server. Use an installed checkpoint or import an API workflow. The public demo still runs on bundled sample media.
 
+Batch Image runs a JSON list of prompts through your own imported image workflow. [Batch setup](COMFYUI.md#batch-image-with-your-own-workflow). Silent Video can use an imported video workflow with its audio disabled. [Silent Video setup](COMFYUI.md#silent-video-with-your-own-workflow).
+
 ## Optional studio add-ons
 
 After installing the [local ComfyUI add-on](COMFYUI.md), open **Optional add-ons** at `/jopa/`:
