@@ -93,6 +93,12 @@ Paste a JSON array or import a JSON file containing the same format:
 
 Select **Queue image batch** to run up to 50 prompts sequentially. Completed image previews accumulate. **Stop after current image** keeps the current job and does not queue the remaining prompts. To save the files permanently, set a Save Image node and output path in your own workflow. Batch Image adds no bundled generation workflow or model.
 
+## Silent Video with your own workflow
+
+Import your own API-format video workflow in the local Studio. Open **Silent Video** and check **Queue as Silent Video**. Choose **My workflow already generates video without audio**, or select the workflow's audio switch and set whichever value disables sound (for example, false for Generate Audio, true for Disable Audio). Set prompt, images, duration and other available settings from the imported workflow's editable inputs.
+
+Jopa only changes the boolean switch you choose and previews video outputs. Use a workflow that saves video and does not generate or mux audio. A switch that only mutes a preview does not remove audio from the downloaded file. Jopa neither strips audio nor bundles a video workflow or model.
+
 ## Optional studio add-ons
 
 Open the add-ons from the local studio at `/jopa/`. There are no checkpoints or

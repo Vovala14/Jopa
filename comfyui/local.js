@@ -173,6 +173,7 @@ function sync() {
   syncLoras();
   run.disabled = !connected || busy || !(starter ? checkpoint.value : custom);
   syncBatch();
+  syncSilent();
 }
 
 function option(value, label = value) {
@@ -309,6 +310,7 @@ async function importWorkflow() {
     updateTargets();
     fields.forEach(buildControls);
     refreshBatchFields();
+    refreshSilentFields();
     $('configure').open = true;
     reportImport(file.name + ' · ' + entries.length + ' nodes' + (fields.length === 250 ? ' · showing up to 250 inputs' : ''));
   } catch (error) {
@@ -391,7 +393,7 @@ function starterGraph(text) {
   };
 }
 
-function showOutputs(outputs, {append = false, stillImagesOnly = false} = {}) {
+function showOutputs(outputs, {append = false, stillImagesOnly = false, videoOnly = false} = {}) {
   const seen = new Set(), cards = [];
   for (const node of Object.values(outputs || {})) {
     for (const group of ['images', 'gifs', 'videos']) {
@@ -400,6 +402,7 @@ function showOutputs(outputs, {append = false, stillImagesOnly = false} = {}) {
         if (typeof file?.filename !== 'string' || !['output', 'temp'].includes(file.type)) continue;
         const ext = file.filename.split('.').pop().toLowerCase();
         const video = ['mp4', 'webm', 'mov', 'm4v'].includes(ext);
+        if (videoOnly && !video) continue;
         if (stillImagesOnly && (video || group !== 'images')) continue;
         if (!video && !['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext)) continue;
         const url = '/api/view?' + new URLSearchParams({
@@ -481,7 +484,7 @@ async function boot() {
 }
 
 $('workflow').addEventListener('change', importWorkflow);
-mode.addEventListener('change', () => { clearLoras(); fields.forEach(field => field.toggle()); sync(); });
+mode.addEventListener('change', () => { if (mode.value !== 'custom') $('silent-enabled').checked = false; clearLoras(); fields.forEach(field => field.toggle()); sync(); });
 $('open-import').onclick = () => { if (mode.value !== 'custom') clearLoras(); mode.value = 'custom'; fields.forEach(field => field.toggle()); sync(); $('workflow').click(); };
 checkpoint.addEventListener('change', sync);
 $('lora-target').addEventListener('change', syncLoras);
@@ -489,6 +492,10 @@ $('add-lora').onclick = addLora;
 $('compose').addEventListener('submit', async event => {
   event.preventDefault();
   if (run.disabled) return;
+  const silent = $('silent-enabled').checked;
+  const audioMode = $('silent-audio').value;
+  const audioField = silent && audioMode !== 'none' ? fields[Number(audioMode)] : null;
+  const audioValue = $('silent-value').value === 'true';
   const text = prompt.value.trim();
   if (!prompt.disabled && !text) {
     say('Enter a prompt first.', true);
@@ -503,6 +510,7 @@ $('compose').addEventListener('submit', async event => {
   try {
     const {target, rows} = selectedLoras();
     const graph = mode.value === 'starter' ? starterGraph(await window.JopaCharacterTags.forQueue(text)) : await customGraph();
+    if (audioField) graph[audioField.id].inputs[audioField.key] = audioValue;
     applyLoras(graph, target, rows);
     say('Submitting workflow…');
     const clientId = Array.from(crypto.getRandomValues(new Uint32Array(4)), x => x.toString(16).padStart(8, '0')).join('');
@@ -546,11 +554,11 @@ $('compose').addEventListener('submit', async event => {
         const detail = (history.status.messages || []).find(m => m[0] === 'execution_error')?.[1];
         throw Error(detail?.exception_message || 'ComfyUI failed to run this workflow. Check its console.');
       }
-      const count = showOutputs(history.outputs);
+      const count = showOutputs(history.outputs,{videoOnly:silent});
       if (count) say('Done. ' + count + (count === 1 ? ' output ready.' : ' outputs ready.'));
       else {
         results.replaceChildren(Object.assign(document.createElement('p'), {textContent: 'No previewable file was returned.'}));
-        say('Finished. Add an output node such as Save Image, or check ComfyUI’s output folder.');
+        say(silent ? 'Finished, but no previewable video was returned. Check your workflow output node and the ComfyUI output folder.' : 'Finished. Add an output node such as Save Image, or check ComfyUI’s output folder.');
       }
       return;
     }
@@ -566,6 +574,44 @@ $('compose').addEventListener('submit', async event => {
 });
 
 
+
+function refreshSilentFields() {
+  const audio = $('silent-audio');
+  audio.replaceChildren(option('', 'Choose how audio is disabled'),
+    option('none', 'My workflow already generates video without audio'));
+  fields.forEach((f,i) => {
+    if (f.kind === 'boolean') audio.append(option(String(i), f.title));
+  });
+  $('silent-value').value = '';
+}
+
+function syncSilent() {
+  const isEnabled = $('silent-enabled').checked;
+  const audio = $('silent-audio').value;
+  const chosenToggle = audio !== '' && audio !== 'none';
+  $('silent-controls').hidden = !isEnabled;
+  $('silent-value-field').hidden = !chosenToggle;
+  $('silent-enabled').disabled = busy;
+  $('silent-audio').disabled = busy;
+  $('silent-value').disabled = busy;
+  run.textContent = isEnabled ? 'Queue Silent Video' : 'Queue on ComfyUI';
+  if (isEnabled) {
+    const ready = mode.value === 'custom' && custom && (audio === 'none' ||
+      (chosenToggle && fields[Number(audio)]?.kind === 'boolean' && $('silent-value').value !== ''));
+    run.disabled ||= !ready;
+  }
+}
+
+$('silent-enabled').addEventListener('change', () => {
+  if ($('silent-enabled').checked && mode.value !== 'custom') {
+    mode.value = 'custom';
+    mode.dispatchEvent(new Event('change'));
+  }
+  sync();
+});
+$('silent-audio').addEventListener('change', () => { $('silent-value').value = ''; sync(); });
+$('silent-value').addEventListener('change', sync);
+
 let stopBatch = false;
 const batchTarget = $('batch-target');
 function batchFields() {
@@ -573,8 +619,9 @@ function batchFields() {
 }
 
 function syncBatch() {
-  const enabled = mode.value === 'custom' && Boolean(custom);
+  const enabled = mode.value === 'custom' && Boolean(custom) && !$('silent-enabled').checked;
   $('batch-help').hidden = enabled;
+  $('batch-help').textContent = $('silent-enabled').checked ? 'Turn off Silent Video to queue an image batch.' : 'Import a workflow to enable the batch controls.';
   $('batch-target').disabled = !enabled || busy;
   $('batch-run').disabled = !enabled || !connected || busy || !batchTarget.value;
 }

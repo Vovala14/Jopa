@@ -78,6 +78,23 @@
     <button id="batch-stop" type="button" hidden>Stop after current image</button>
   </div>
 </details>
+<details id="silent-video" class="local-fields">
+  <summary>Silent Video</summary>
+  <p class="local-note">Import your own API-format video workflow. Use the editable workflow fields to set the prompt, input images, duration, and any settings your workflow exposes.</p>
+  <label class="check-line"><input id="silent-enabled" type="checkbox"> Queue as Silent Video</label>
+  <div id="silent-controls" class="local-fields" hidden>
+    <label for="silent-audio">How does this workflow disable audio?</label>
+    <select id="silent-audio">
+      <option value="">Choose how audio is disabled</option>
+      <option value="none">My workflow already generates video without audio</option>
+    </select>
+    <div id="silent-value-field" class="local-fields" hidden>
+      <label for="silent-value">Value that disables audio</label>
+      <select id="silent-value"><option value="">Choose a value</option><option value="false">False (e.g. Generate Audio off)</option><option value="true">True (e.g. Disable Audio on)</option></select>
+    </div>
+    <p id="silent-note" class="local-note">Jopa sends the configured workflow to ComfyUI. It does not remove audio from the resulting file.</p>
+  </div>
+</details>
 <button id="run" type="submit" class="generate" disabled>Queue on ComfyUI</button>
       <p class="local-note">Jopa includes no models. It runs the workflow using your installed ComfyUI models and nodes.</p>
     </form>

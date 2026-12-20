@@ -58,7 +58,9 @@ class MockComfy(BaseHTTPRequestHandler):
             graph = QUEUED[int(prompt_id) - 1]
             if graph.get("3", {}).get("inputs", {}).get("text") == "ERROR_FIXTURE":
                 return self.respond(200, {prompt_id: {"status": {"status_str": "error"}}})
-            return self.respond(200, {prompt_id: {"status": {"status_str": "success"}, "outputs": {}}})
+            outputs = {"output": {"videos": [{"filename":"test.mp4","type":"output"}],
+                                  "images": [{"filename":"poster.png","type":"output"}]}} if "silent" in graph else {}
+            return self.respond(200, {prompt_id: {"status": {"status_str": "success"}, "outputs": outputs}})
         return self.respond(404, {})
 
     def do_POST(self):
@@ -177,12 +179,39 @@ def main():
             expect(page.locator("#status")).to_contain_text("Batch stopped after 0 of 2")
             assert len(QUEUED) == first + 3
 
+            page.locator("#silent-video summary").click()
+            page.check("#silent-enabled")
+            expect(page.locator("#run")).to_be_disabled()
+            video = {
+                "silent": {"class_type": "VideoFixture", "inputs": {
+                    "generate_audio": True, "unrelated_switch": True, "frame_rate": 12}},
+                "args": {"class_type": "CLIPTextEncode", "inputs": {"text": "make a clip"}}
+            }
+            page.locator("#workflow").set_input_files({"name":"video.json","mimeType":"application/json",
+                                                       "buffer":json.dumps(video).encode()})
+            expect(page.locator("#workflow-status")).to_contain_text("2 nodes")
+            expect(page.locator("#silent-audio option").nth(2)).to_contain_text("generate_audio")
+            page.locator("#silent-audio").select_option(index=2)
+            expect(page.locator("#run")).to_be_disabled()
+            page.select_option("#silent-value","false")
+            expect(page.locator("#batch-run")).to_be_disabled()
+            page.click("#run")
+            expect(page.locator("#status")).to_contain_text("1 output ready")
+            expect(page.locator("#results a")).to_have_text("Download test.mp4")
+            assert QUEUED[-1]["silent"]["inputs"] == {
+                "generate_audio": False, "unrelated_switch": True, "frame_rate": 12}
+            page.select_option("#silent-audio","none")
+            page.click("#run")
+            expect(page.locator("#status")).to_contain_text("1 output ready")
+            assert QUEUED[-1]["silent"]["inputs"] == video["silent"]["inputs"]
+            page.uncheck("#silent-enabled")
+            expect(page.locator("#run")).to_have_text("Queue on ComfyUI")
             assert not errors, errors
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
-    print("PASS: mobile layout, starter LoRAs, zero bypass, imported models, fractional edits, seed retention, model-only LoRAs, and imported Batch Image")
+    print("PASS: mobile layout, starter LoRAs, zero bypass, imported models, fractional edits, seed retention, model-only LoRAs, imported Batch Image and Silent Video mapping")
 
 
 if __name__ == "__main__":
