@@ -80,6 +80,19 @@ with sample media; only local ComfyUI uses the seed for generation. Supported se
 integers from 0 to 9,007,199,254,740,991. If a workflow uses a larger number,
 change it in ComfyUI before exporting so Jopa does not silently round it.
 
+
+## Batch Image with your own workflow
+
+Import an API-format **image** workflow in the local Studio, then open **Batch Image**. Select the workflow input that should receive each prompt. Set shared options such as sampling, resolution and model using the editable workflow fields. For an editable seed, leave it locked to reuse it across prompts or unlock it to roll a seed per image.
+
+Paste a JSON array or import a JSON file containing the same format:
+
+```json
+["A red bicycle in the rain", "A blue bicycle beside a window"]
+```
+
+Select **Queue image batch** to run up to 50 prompts sequentially. Completed image previews accumulate. **Stop after current image** keeps the current job and does not queue the remaining prompts. To save the files permanently, set a Save Image node and output path in your own workflow. Batch Image adds no bundled generation workflow or model.
+
 ## Optional studio add-ons
 
 Open the add-ons from the local studio at `/jopa/`. There are no checkpoints or

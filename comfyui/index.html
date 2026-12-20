@@ -62,7 +62,23 @@
         <button id="add-lora" type="button" disabled>Add LoRA</button>
         <p id="lora-status" class="local-note" role="status"></p>
       </details>
-      <button id="run" type="submit" class="generate" disabled>Queue on ComfyUI</button>
+      <details id="batch-image" class="local-fields">
+  <summary>Batch Image</summary>
+  <p class="local-note">Bring your own API-format image workflow. Choose shared settings above. Jopa runs one job per prompt, in order.</p>
+  <p id="batch-help" class="local-note">Import a workflow to enable the batch controls.</p>
+  <label for="batch-target">Workflow prompt input</label>
+  <select id="batch-target"></select>
+  <label for="batch-file">Import a JSON array of prompts (optional)</label>
+  <input id="batch-file" type="file" accept=".json,application/json">
+  <label for="batch-prompts">Prompts as a JSON array</label>
+  <textarea id="batch-prompts" rows="5" placeholder='["A red bicycle", "A blue bicycle"]'></textarea>
+  <p class="local-note">Up to 50 prompts. Images are saved according to your workflow; add a Save Image node to keep them on disk.</p>
+  <div class="workflow-bar">
+    <button id="batch-run" type="button" disabled>Queue image batch</button>
+    <button id="batch-stop" type="button" hidden>Stop after current image</button>
+  </div>
+</details>
+<button id="run" type="submit" class="generate" disabled>Queue on ComfyUI</button>
       <p class="local-note">Jopa includes no models. It runs the workflow using your installed ComfyUI models and nodes.</p>
     </form>
     <section class="panel local-panel output" aria-label="Output">

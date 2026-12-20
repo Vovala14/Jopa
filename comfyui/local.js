@@ -172,6 +172,7 @@ function sync() {
   $('configure').hidden = !custom || !fields.length;
   syncLoras();
   run.disabled = !connected || busy || !(starter ? checkpoint.value : custom);
+  syncBatch();
 }
 
 function option(value, label = value) {
@@ -307,6 +308,7 @@ async function importWorkflow() {
     custom = data;
     updateTargets();
     fields.forEach(buildControls);
+    refreshBatchFields();
     $('configure').open = true;
     reportImport(file.name + ' · ' + entries.length + ' nodes' + (fields.length === 250 ? ' · showing up to 250 inputs' : ''));
   } catch (error) {
@@ -389,7 +391,7 @@ function starterGraph(text) {
   };
 }
 
-function showOutputs(outputs) {
+function showOutputs(outputs, {append = false, stillImagesOnly = false} = {}) {
   const seen = new Set(), cards = [];
   for (const node of Object.values(outputs || {})) {
     for (const group of ['images', 'gifs', 'videos']) {
@@ -398,6 +400,7 @@ function showOutputs(outputs) {
         if (typeof file?.filename !== 'string' || !['output', 'temp'].includes(file.type)) continue;
         const ext = file.filename.split('.').pop().toLowerCase();
         const video = ['mp4', 'webm', 'mov', 'm4v'].includes(ext);
+        if (stillImagesOnly && (video || group !== 'images')) continue;
         if (!video && !['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext)) continue;
         const url = '/api/view?' + new URLSearchParams({
           filename: file.filename, subfolder: file.subfolder || '', type: file.type
@@ -425,7 +428,10 @@ function showOutputs(outputs) {
       }
     }
   }
-  if (cards.length) results.replaceChildren(...cards);
+  if (cards.length) {
+    if (append) results.append(...cards);
+    else results.replaceChildren(...cards);
+  }
   return cards.length;
 }
 
@@ -558,6 +564,127 @@ $('compose').addEventListener('submit', async event => {
     busy = false; sync();
   }
 });
+
+
+let stopBatch = false;
+const batchTarget = $('batch-target');
+function batchFields() {
+  return fields.filter(field => field.kind === 'text' && !/negative/i.test(field.key + ' ' + field.title));
+}
+
+function syncBatch() {
+  const enabled = mode.value === 'custom' && Boolean(custom);
+  $('batch-help').hidden = enabled;
+  $('batch-target').disabled = !enabled || busy;
+  $('batch-run').disabled = !enabled || !connected || busy || !batchTarget.value;
+}
+
+function refreshBatchFields() {
+  batchTarget.replaceChildren(option('', 'Select a prompt input'));
+  batchFields().forEach(field => batchTarget.append(option(String(fields.indexOf(field)), field.title)));
+  if (batchTarget.options.length === 2) batchTarget.selectedIndex = 1;
+  syncBatch();
+}
+
+function readBatch(value) {
+  if (value.length > 1024 * 1024) throw Error('Limit the batch to 1 MB of prompt text.');
+  let parsed;
+  try { parsed = JSON.parse(value); }
+  catch { throw Error('Enter a JSON array of strings, for example ["A red bicycle", "A blue bicycle"].'); }
+  if (!Array.isArray(parsed) || !parsed.length || parsed.length > 50 ||
+      parsed.some(x => typeof x !== 'string' || !x.trim() || x.length > 12000)) {
+    throw Error('Provide 1 to 50 nonempty prompts, each up to 12,000 characters.');
+  }
+  return parsed.map(x => x.trim());
+}
+
+$('batch-file').addEventListener('change', async () => {
+  const file = $('batch-file').files[0];
+  if (!file) return;
+  try {
+    if (file.size > 1024 * 1024) throw Error('Use a batch JSON file under 1 MB.');
+    const rows = readBatch(await file.text());
+    if ($('batch-file').files[0] !== file) return;
+    $('batch-prompts').value = JSON.stringify(rows, null, 2);
+    say('Loaded ' + rows.length + ' batch prompts.');
+  } catch (error) {
+    if ($('batch-file').files[0] === file) say(error.message, true);
+  }
+});
+batchTarget.addEventListener('change', syncBatch);
+$('batch-stop').onclick = () => {
+  stopBatch = true;
+  $('batch-stop').disabled = true;
+  say('Stopping after the current image. ComfyUI will finish the submitted job.');
+};
+
+async function batchHistory(id) {
+  const deadline = Date.now() + 45 * 60 * 1000;
+  let failedChecks = 0;
+  while (Date.now() < deadline) {
+    let history;
+    try { history = (await api('history/' + encodeURIComponent(id)))[id]; failedChecks = 0; }
+    catch {
+      if (++failedChecks >= 4) throw Error('Lost contact. The current job may still be running; check ComfyUI before retrying.');
+    }
+    if (history?.status?.status_str === 'error') {
+      const detail = (history.status.messages || []).find(m => m[0] === 'execution_error')?.[1];
+      throw Error(detail?.exception_message || 'ComfyUI failed to run the image workflow.');
+    }
+    if (history) return history.outputs;
+    await sleep(1400);
+  }
+  throw Error('The current job may still be running. Check ComfyUI before retrying.');
+}
+
+$('batch-run').onclick = async () => {
+  if ($('batch-run').disabled) return;
+  let rows, field;
+  try {
+    rows = readBatch($('batch-prompts').value);
+    field = fields[Number(batchTarget.value)];
+    if (!batchFields().includes(field)) throw Error('Select the imported workflow input for the prompts.');
+  } catch (error) { say(error.message, true); return; }
+  busy = true;
+  stopBatch = false;
+  $('batch-stop').disabled = false;
+  $('batch-stop').hidden = false;
+  const expandTags = field.tagOption?.checked;
+  const rollingSeeds = fields.filter(f => f.kind === 'seed' && f.checkbox.checked && !f.lock.checked);
+  sync();
+  results.replaceChildren();
+  let completed = 0, previewed = 0;
+  try {
+    const {target, rows: loras} = selectedLoras();
+    // Read shared inputs and upload any reference files once, not per image.
+    const base = await customGraph();
+    applyLoras(base, target, loras);
+    for (const text of rows) {
+      if (stopBatch) break;
+      say('Image ' + (completed + 1) + ' of ' + rows.length + ': waiting for ComfyUI.');
+      const graph = structuredClone(base);
+      graph[field.id].inputs[field.key] = expandTags ? await window.JopaCharacterTags.forQueue(text) : text;
+      for (const seed of rollingSeeds) graph[seed.id].inputs[seed.key] = randomSeed();
+      if (stopBatch) break;
+      const job = await api('prompt', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({prompt:graph})
+      });
+      if (typeof job.prompt_id !== 'string') throw Error('No job ID returned. Check ComfyUI before retrying.');
+      const out = await batchHistory(job.prompt_id);
+      previewed += showOutputs(out, {append:true, stillImagesOnly:true});
+      completed++;
+    }
+    say((completed < rows.length ? 'Stopped. ' : 'Batch finished. ') + completed + ' of ' + rows.length +
+        ' jobs completed. ' + previewed + ' image previews.' +
+        (completed && !previewed ? ' Check the ComfyUI output folder or add a Save Image node.' : ''));
+  } catch (error) {
+    say('Batch stopped after ' + completed + ' of ' + rows.length + ' jobs. ' + error.message, true);
+  } finally {
+    $('batch-stop').hidden = true;
+    busy = false;
+    sync();
+  }
+};
 
 sync();
 boot();
