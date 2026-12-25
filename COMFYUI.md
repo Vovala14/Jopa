@@ -18,9 +18,26 @@ Click **Import workflow**, select `comfyui/test-workflow.json` from the extracte
 
 Pick **Text to image**, select an installed **SD 1.5 or SDXL Base** checkpoint (use 512 × 512 for SD 1.5 or 1024 × 1024 for SDXL), enter a prompt, and click **Queue on ComfyUI**. Jopa lists all files in the checkpoint folder but cannot tell which ones are compatible with the starter graph. Other model families need their own workflow.
 
-## Bring your own workflow
+## Make a screen from a workflow with one command
 
-1. Open a workflow that already runs in ComfyUI, then export **API format** JSON. Depending on frontend version, look for **Export (API)** or enable developer options to reveal **Save (API Format)**. A normal workflow JSON is not accepted.
+With ComfyUI running, in the Jopa folder:
+
+```bash
+python jopa.py my-workflow.json
+```
+
+It prints the address of a page that has only that workflow's controls. The page is also linked under **Your screens** at `/jopa/`.
+
+- A normal saved workflow works, so there is no need for an API export. So does a PNG that ComfyUI made, the name of a workflow saved in ComfyUI, or `last` for the most recent run.
+- `--fields "6.text=Prompt,3.seed=Seed"` chooses the controls, `--list` shows every input, `--title` sets the name and `--test` runs it once.
+- It says which nodes or model files are missing. It never downloads or installs anything.
+- Seeds start unlocked on these pages, so each run gives a new result.
+- Some nodes keep their settings in their own format, or only work inside ComfyUI's editor (3D viewer, webcam, microphone). For the first kind, run the workflow once in ComfyUI and use `last`. The second kind can't have a page.
+- Pages are saved in Jopa's `apps` folder. Delete a file there to remove its page. Keep the folder if you reinstall Jopa.
+
+## Import a workflow in the browser
+
+1. Open a workflow that already runs in ComfyUI, then export **API format** JSON. Depending on frontend version, look for **Export (API)** or enable developer options to reveal **Save (API Format)**. A normal workflow JSON is not accepted here; use the command above for it.
 2. In Jopa, click **Import workflow** and select that JSON. Only import workflows you trust. Select the fields you want to edit, or clear all selections to keep the original inputs.
 3. Queue the workflow. Include a save or preview output node if you want results in Jopa. Standard ComfyUI image outputs work through the server's history and view endpoints. Video depends on the workflow and browser: Jopa recognizes common file outputs reported under `gifs` or `videos`, but doesn't ship a video workflow or model. Files not previewed remain in ComfyUI's normal output folder.
 
