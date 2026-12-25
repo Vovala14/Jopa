@@ -1,4 +1,6 @@
 """Mount the optional Jopa UI in ComfyUI without installing models or nodes."""
+import json
+import re
 from pathlib import Path
 
 from aiohttp import web
@@ -46,6 +48,22 @@ routes = PromptServer.instance.routes
 @routes.get("/jopa")
 async def _redirect(request):
     raise web.HTTPFound("/jopa/")
+
+
+# Screens made by jopa.py. New ones appear without restarting ComfyUI.
+@routes.get("/jopa/apps/")
+async def _apps(request):
+    return web.json_response([{"name": f.stem, "title": json.loads(f.read_text("utf-8"))["title"]}
+                              for f in sorted((_ROOT / "apps").glob("*.json"))])
+
+
+@routes.get("/jopa/apps/{name}.json")
+async def _app(request):
+    name = request.match_info["name"]
+    file = _ROOT / "apps" / (name + ".json")
+    if not re.fullmatch(r"[a-z0-9-]{1,80}", name) or not file.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(file, headers={"Cache-Control": "no-store"})
 
 
 @routes.get("/jopa/{asset:.*}")

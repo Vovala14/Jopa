@@ -15,12 +15,20 @@ const LOADER_TARGETS = new Map([
 ]);
 const MODEL_FIELDS = /^(ckpt_name|unet_name|unet_name1|unet_name2|clip_name[1-4]?|vae_name|lora_name(?:_\d+)?|control_net_name|style_model_name|model_name|diffusion_model|text_encoder)$/i;
 const LIMIT = 8;
+// A screen made by jopa.py: /jopa/?app=name shows one workflow with only its chosen controls.
+const appName = new URLSearchParams(location.search).get('app');
+const MEDIA = {
+  image: {accept:'image/png,image/jpeg,image/webp', limit:20, error:'Choose a PNG, JPEG or WebP image under 20 MB.'},
+  video: {accept:'video/*', limit:500, error:'Choose a video under 500 MB.'},
+  audio: {accept:'audio/*', limit:100, error:'Choose an audio file under 100 MB.'},
+};
 
 function installedChoices(node, key) {
   if (!Object.hasOwn(nodeSpecs, node.class_type)) return [];
   const input = nodeSpecs[node.class_type]?.input;
   const def = input?.required?.[key] ?? input?.optional?.[key];
-  return Array.isArray(def?.[0]) ? def[0].filter(v => typeof v === 'string') : [];
+  const list = Array.isArray(def?.[0]) ? def[0] : def?.[0] === 'COMBO' ? def[1]?.options : null;
+  return Array.isArray(list) ? list.filter(v => typeof v === 'string') : [];
 }
 
 function currentTarget() {
@@ -144,8 +152,8 @@ function say(message, error = false) {
 
 async function api(path, options = {}) {
   const res = await fetch('/api/' + path, {
-    ...options, credentials: 'same-origin', cache: 'no-store',
-    signal: AbortSignal.timeout(10000)
+    signal: AbortSignal.timeout(10000),
+    ...options, credentials: 'same-origin', cache: 'no-store'
   });
   let data;
   try { data = await res.json(); }
@@ -210,17 +218,18 @@ function buildControls(field, index) {
   wrap.className = 'local-fields';
   label.htmlFor = id;
   label.textContent = field.title;
-  const input = document.createElement(field.kind === 'text' ? 'textarea' : field.kind === 'model' ? 'select' : 'input');
+  const media = MEDIA[field.kind], pick = field.kind === 'model' || field.kind === 'choice';
+  const input = document.createElement(field.kind === 'text' ? 'textarea' : pick ? 'select' : 'input');
   input.id = id;
   if (field.kind === 'text') { input.rows = 3; input.value = field.value; }
-  if (field.kind === 'model') {
+  if (pick) {
     if (!field.choices.includes(field.value)) input.append(option(field.value, field.value + ' (exported value)'));
     input.append(...field.choices.map(n => option(n)));
     input.value = field.value;
   }
   if (field.kind === 'number') { input.type = 'number'; input.step = field.strength ? 'any' : Number.isInteger(field.value) ? '1' : 'any'; input.value = field.value; input.required = true; }
   if (field.kind === 'boolean') { input.type = 'checkbox'; input.checked = field.value; label.className = 'check-line'; }
-  if (field.kind === 'image') { input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp'; }
+  if (media) { input.type = 'file'; input.accept = media.accept; }
   if (field.kind === 'seed') { input.inputMode = 'numeric'; input.pattern = '[0-9]+'; input.value = field.value; input.required = true; }
   if (field.kind === 'boolean') { label.prepend(input); wrap.append(label); }
   else wrap.append(label, input);
@@ -229,7 +238,7 @@ function buildControls(field, index) {
     line.className = 'seed-line'; roll.type = 'button'; roll.textContent = 'Roll';
     line.append(input, roll); wrap.append(line);
     const lock = document.createElement('input'), lockLabel = document.createElement('label');
-    lock.type = 'checkbox'; lock.checked = true; lockLabel.className = 'check-line';
+    lock.type = 'checkbox'; lock.checked = !field.chosen; lockLabel.className = 'check-line';
     lockLabel.append(lock, 'Lock seed'); wrap.append(lockLabel);
     input.oninput = () => { lock.checked = true; };
     roll.onclick = () => { input.value = String(randomSeed()); lock.checked = true; };
@@ -241,18 +250,23 @@ function buildControls(field, index) {
     masterLabel.textContent = 'Use a saved character master';
     masterSelect.append(option('','Do not use a saved master'));
     masterLabel.append(masterSelect); wrap.append(masterLabel);
+    masterLabel.hidden = Boolean(appName);
     field.masterSelect = masterSelect;
     window.JopaCharacterTags.list().then(packs => {
       for (const p of packs.filter(p => p.tag && p.master instanceof Blob))
         masterSelect.append(option(p.id,p.tag+' · '+p.name));
     }).catch(() => {masterLabel.hidden = true;});
+  }
+  if (media) {
     const note = document.createElement('p'); note.className = 'local-note';
-    note.textContent = 'Optional. Leave blank to keep ' + field.value + '.';
+    // A workflow made elsewhere can name a file this ComfyUI does not have.
+    field.fileMissing = field.chosen && !field.choices.includes(field.value);
+    note.textContent = field.fileMissing ? 'Choose a file to use here.' : 'Optional. Leave blank to keep ' + field.value + '.';
     wrap.append(note);
   }
   if (field.kind === 'text' && !/negative/i.test(field.key+' '+field.title)) {
     const tagOption = document.createElement('input'), tagLabel = document.createElement('label');
-    tagOption.type = 'checkbox'; tagLabel.className = 'check-line';
+    tagOption.type = 'checkbox'; tagLabel.className = 'check-line'; tagLabel.hidden = Boolean(appName);
     tagLabel.append(tagOption,'Expand character @tags (positive prompt only)');
     wrap.append(tagLabel);
     field.tagOption = tagOption;
@@ -267,8 +281,66 @@ function buildControls(field, index) {
   function toggle() { wrap.hidden = !checkbox.checked; input.disabled = !checkbox.checked || mode.value !== 'custom'; }
   checkbox.onchange = toggle;
   field.toggle = toggle;
-  checkbox.checked = field.kind === 'seed' || (field.kind === 'text' && !fields.slice(0,index).some(f => f.kind === 'text'));
+  checkbox.checked = appName ? Boolean(field.chosen) : field.kind === 'seed' || (field.kind === 'text' && !fields.slice(0,index).some(f => f.kind === 'text'));
   toggle();
+}
+
+// List the workflow's inputs, the chosen ones of a jopa.py screen first, and build a control for each.
+async function showWorkflow(data, entries, chosen, current = () => true) {
+  // Only ask ComfyUI for metadata for loaders and choices used here.
+  const wanted = new Set(chosen.filter(f => f.kind === 'choice' || MEDIA[f.kind]).map(f => data[f.id]?.class_type));
+  const loaders = new Set(entries.filter(([,node]) => wanted.has(node.class_type) || Object.keys(node.inputs).some(key => MODEL_FIELDS.test(key))).map(([,node]) => node.class_type));
+  await Promise.all([...loaders].filter(n => n.length <= 100 && !/^\.+$/.test(n)).slice(0,32).map(loadNodeSpec));
+  if (!current()) return;
+  for (const {id, key, kind, label, choices} of chosen) {
+    const node = data[id], value = node?.inputs[key];
+    if (value === undefined) continue;
+    const live = installedChoices(node,key);
+    fields.push({id, key, value, kind, chosen:true, choices:live.length ? live : choices || [], title:label || key});
+  }
+  for (const [id, node] of entries) for (const [key, value] of Object.entries(node.inputs)) {
+    const kind = fieldKind(node, key, value);
+    if (!kind || fields.length >= 250 || chosen.some(f => f.id === id && f.key === key)) continue;
+    const title = String(node._meta?.title || node.class_type);
+    fields.push({id, key, value, kind, choices:kind === 'model' ? installedChoices(node,key) : [], strength:/^strength_(model|clip)$/.test(key), title: title + ' · ' + key + ' (#' + id + ')'});
+  }
+  custom = data;
+  updateTargets();
+  fields.forEach(buildControls);
+  refreshBatchFields();
+  refreshSilentFields();
+}
+
+async function openApp() {
+  document.body.classList.add('app');
+  let app;
+  try {
+    if (!/^[a-z0-9-]{1,80}$/.test(appName)) throw Error();
+    const res = await fetch('apps/' + appName + '.json', {cache:'no-store'});
+    if (!res.ok) throw Error();
+    app = await res.json();
+  } catch {
+    say('There is no screen called ' + appName + '. Make it again with jopa.py.', true);
+    return;
+  }
+  document.title = app.title + ' / Jopa';
+  document.querySelector('.local-intro h1').textContent = app.title;
+  document.querySelector('.local-intro .local-kicker').textContent = 'YOUR WORKFLOW';
+  document.querySelector('.local-intro p:not(.local-kicker)').textContent = 'Runs on your own ComfyUI server.';
+  mode.value = 'custom';
+  await showWorkflow(app.workflow, Object.entries(app.workflow), app.fields);
+  $('batch-image').hidden = batchTarget.options.length < 2;
+  $('addons').hidden = $('lora-target').options.length < 2;
+  say('Ready. Press Run.');
+  sync();
+}
+
+// Links to the screens made with jopa.py, on the main Jopa page.
+async function listApps() {
+  const res = await fetch('apps/', {cache:'no-store'});
+  const apps = res.ok ? await res.json() : [];
+  $('apps').hidden = !apps.length;
+  for (const {name, title} of apps) $('apps').append(Object.assign(document.createElement('a'), {href:'?app=' + name, textContent:title}));
 }
 
 async function importWorkflow() {
@@ -293,24 +365,12 @@ async function importWorkflow() {
     const entries = data && !Array.isArray(data) && typeof data === 'object' ? Object.entries(data) : [];
     if (!entries.length || !entries.every(([id, n]) => id && n && typeof n.class_type === 'string' &&
       n.inputs && typeof n.inputs === 'object' && !Array.isArray(n.inputs))) {
-      throw Error('This is not API-format JSON. In ComfyUI, use Export (API) or Save (API Format).');
+      throw Error(Array.isArray(data?.nodes) ?
+        'This is a normal ComfyUI save. Use Export (API) in ComfyUI, or run: python jopa.py "' + file.name + '" in the Jopa folder to make a screen from it.' :
+        'This is not API-format JSON. In ComfyUI, use Export (API) or Save (API Format).');
     }
-    // Only ask ComfyUI for metadata for loaders used in this import.
-    const loaders = new Set(entries.filter(([,node]) => Object.keys(node.inputs).some(key => MODEL_FIELDS.test(key))).map(([,node]) => node.class_type));
-    await Promise.all([...loaders].filter(n => /^[a-zA-Z0-9_.-]{1,100}$/.test(n)).slice(0,32).map(loadNodeSpec));
+    await showWorkflow(data, entries, [], () => $('workflow').files[0] === file);
     if ($('workflow').files[0] !== file) return;
-    for (const [id, node] of entries) for (const [key, value] of Object.entries(node.inputs)) {
-      const kind = fieldKind(node, key, value);
-      if (!kind) continue;
-      if (fields.length >= 250) continue;
-      const title = String(node._meta?.title || node.class_type);
-      fields.push({id, key, value, kind, choices:kind === 'model' ? installedChoices(node,key) : [], strength:/^strength_(model|clip)$/.test(key), title: title + ' · ' + key + ' (#' + id + ')'});
-    }
-    custom = data;
-    updateTargets();
-    fields.forEach(buildControls);
-    refreshBatchFields();
-    refreshSilentFields();
     $('configure').open = true;
     reportImport(file.name + ' · ' + entries.length + ' nodes' + (fields.length === 250 ? ' · showing up to 250 inputs' : ''));
   } catch (error) {
@@ -329,14 +389,15 @@ function selectedSeed(input, lock) {
   return seed;
 }
 
-async function uploadImage(file) {
-  if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024)
-    throw Error('Choose a PNG, JPEG or WebP image under 20 MB.');
+async function uploadMedia(file, kind) {
+  const {accept, limit, error} = MEDIA[kind];
+  if (!(accept.endsWith('/*') ? file.type.startsWith(kind + '/') : accept.split(',').includes(file.type)) || file.size > limit * 1024 * 1024)
+    throw Error(error);
   const body = new FormData();
   body.append('image', file);
   body.append('type', 'input');
-  const result = await api('upload/image', {method:'POST', body});
-  if (typeof result.name !== 'string' || !result.name || result.type !== 'input') throw Error('ComfyUI did not confirm the input image upload.');
+  const result = await api('upload/image', {method:'POST', body, signal:AbortSignal.timeout(10 * 60 * 1000)});
+  if (typeof result.name !== 'string' || !result.name || result.type !== 'input') throw Error('ComfyUI did not confirm the upload.');
   return (result.subfolder ? result.subfolder + '/' : '') + result.name;
 }
 
@@ -347,7 +408,10 @@ async function customGraph() {
   }));
   for (const {field, value, checked, file, masterId} of selected) {
     const {input, kind, id, key} = field;
-    if (kind === 'image' && !file && !masterId) continue;
+    if (MEDIA[kind] && !file && !masterId) {
+      if (field.fileMissing) { input.focus(); throw Error('Choose a file for ' + field.title + ' first.'); }
+      continue;
+    }
     let edited = value;
     if (kind === 'text' && field.tagOption?.checked) edited = await window.JopaCharacterTags.forQueue(value);
     if (kind === 'boolean') edited = checked;
@@ -356,10 +420,10 @@ async function customGraph() {
       if (!value || !Number.isFinite(edited) || (!field.strength && Number.isInteger(field.value) && !Number.isSafeInteger(edited)))
         throw Error('Enter a valid number for ' + field.title + '.');
     }
-    if (kind === 'model' && value !== field.value && !field.choices.includes(value))
+    if ((kind === 'model' || kind === 'choice') && value !== field.value && !field.choices.includes(value))
       throw Error('Choose an installed file for ' + field.title + '.');
     if (kind === 'seed') edited = selectedSeed(input, field.lock);
-    if (kind === 'image') {
+    if (MEDIA[kind]) {
       if (file && masterId) throw Error('Choose either a file or a saved character master for '+field.title+'.');
       let reference = file;
       if (masterId) {
@@ -369,7 +433,7 @@ async function customGraph() {
         if (!ext) throw Error('The saved character master must be PNG, JPEG, or WebP.');
         reference = new File([pack.master],'character-master-'+crypto.randomUUID()+'.'+ext,{type:pack.master.type});
       }
-      edited = await uploadImage(reference);
+      edited = await uploadMedia(reference, kind);
     }
     graph[id].inputs[key] = edited;
   }
@@ -396,25 +460,31 @@ function starterGraph(text) {
 function showOutputs(outputs, {append = false, stillImagesOnly = false, videoOnly = false} = {}) {
   const seen = new Set(), cards = [];
   for (const node of Object.values(outputs || {})) {
-    for (const group of ['images', 'gifs', 'videos']) {
+    for (const text of !videoOnly && !stillImagesOnly && Array.isArray(node.text) ? node.text : []) {
+      if (typeof text === 'string' && text.trim()) cards.push(Object.assign(document.createElement('pre'), {textContent:text}));
+    }
+    for (const group of Object.keys(node)) {
       if (!Array.isArray(node[group])) continue;
       for (const file of node[group]) {
         if (typeof file?.filename !== 'string' || !['output', 'temp'].includes(file.type)) continue;
         const ext = file.filename.split('.').pop().toLowerCase();
         const video = ['mp4', 'webm', 'mov', 'm4v'].includes(ext);
+        const audio = ['mp3', 'wav', 'flac', 'ogg', 'opus', 'm4a'].includes(ext);
+        const image = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext);
         if (videoOnly && !video) continue;
-        if (stillImagesOnly && (video || group !== 'images')) continue;
-        if (!video && !['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext)) continue;
+        if (stillImagesOnly && (!image || group !== 'images')) continue;
         const url = '/api/view?' + new URLSearchParams({
           filename: file.filename, subfolder: file.subfolder || '', type: file.type
         });
         if (seen.has(url)) continue;
         seen.add(url);
         const card = document.createElement('figure');
-        const media = document.createElement(video ? 'video' : 'img');
-        if (video) { media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
-        else media.alt = 'Workflow output';
-        media.src = url;
+        // Other files, such as 3D models, get a download link without a preview.
+        const media = document.createElement(video ? 'video' : audio ? 'audio' : image ? 'img' : 'p');
+        if (video || audio) { media.controls = true; media.playsInline = true; media.preload = 'metadata'; }
+        else if (image) media.alt = 'Workflow output';
+        else media.textContent = file.filename;
+        if (video || audio || image) media.src = url;
         media.addEventListener('error', () => {
           const hint = document.createElement('p');
           hint.textContent = 'Browser preview unavailable. Try downloading the file.';
@@ -463,6 +533,8 @@ async function boot() {
   }
   connected = true;
   $('connection').textContent = 'ComfyUI connected';
+  if (appName) await openApp();
+  else listApps().catch(() => {}); // An older Jopa server has no screens to list.
   void Promise.all([loadNodeSpec('LoraLoader'),loadNodeSpec('LoraLoaderModelOnly'),(async () => {
     try {
       const list = await api('models/loras');
@@ -475,10 +547,10 @@ async function boot() {
     const names = list.filter(n => typeof n === 'string');
     checkpoint.replaceChildren(option('', names.length ? 'Select a compatible checkpoint' : 'No checkpoints installed'),
       ...names.map(n => option(n)));
-    if (!names.length) say('No checkpoints found. Install a compatible checkpoint or import a workflow that uses your existing models.');
+    if (!names.length && !appName) say('No checkpoints found. Install a compatible checkpoint or import a workflow that uses your existing models.');
   } catch {
     checkpoint.replaceChildren(option('', 'Checkpoint list unavailable'));
-    say('Could not list checkpoints. You can still import an API workflow.');
+    if (!appName) say('Could not list checkpoints. You can still import an API workflow.');
   }
   sync();
 }
@@ -594,7 +666,7 @@ function syncSilent() {
   $('silent-enabled').disabled = busy;
   $('silent-audio').disabled = busy;
   $('silent-value').disabled = busy;
-  run.textContent = isEnabled ? 'Queue Silent Video' : 'Queue on ComfyUI';
+  run.textContent = isEnabled ? 'Queue Silent Video' : appName ? 'Run' : 'Queue on ComfyUI';
   if (isEnabled) {
     const ready = mode.value === 'custom' && custom && (audio === 'none' ||
       (chosenToggle && fields[Number(audio)]?.kind === 'boolean' && $('silent-value').value !== ''));

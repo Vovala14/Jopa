@@ -47,3 +47,9 @@
 .studio-addons span{color:#c6b9c4;font-size:.85rem}
 .studio-addons a{color:inherit;text-underline-offset:.2em}
 .studio-addons a:focus-visible{outline:2px solid #f38b83;outline-offset:3px}
+
+/* Screens made with jopa.py show only the workflow's own controls. */
+.local-results pre{width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.local-results audio{width:100%}
+.app .studio-addons,.app #compose>h2,.app #compose>label,.app #compose>.workflow-bar,.app #compose>.local-note,.app #silent-video,
+.app #custom>:not(#custom-controls,#configure){display:none!important}
+.app #custom-controls{order:-1;padding-top:0}
